@@ -9,6 +9,8 @@ They also set localized column headings for 17 built-in task reports, including
 prompts, and status messages is outside TaskLocale's scope. Taskwarrior
 continues to display those messages in English.
 
+I include only languages that I’ve personally studied and can speak to some extent.
+
 | Language | Pack | Example |
 | --- | --- | --- |
 | Esperanto | `eo` | `tasklocale kreu limo:morgaŭ -- Aĉeti panon` |
