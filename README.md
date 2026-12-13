@@ -3,8 +3,11 @@
 TaskLocale is a Python 3 wrapper for Taskwarrior 3. Its language packs add
 localized commands, attribute names, date words, and completion vocabulary.
 They also set localized column headings for 17 built-in task reports, including
-`next`, `list`, and `minimal`. Taskwarrior's help, error messages, and most
-other output remain in English.
+`next`, `list`, and `minimal`.
+
+**Out of scope.** Translating Taskwarrior's own help, errors, warnings,
+prompts, and status messages is outside TaskLocale's scope. Taskwarrior
+continues to display those messages in English.
 
 | Language | Pack | Example |
 | --- | --- | --- |
