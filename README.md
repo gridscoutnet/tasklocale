@@ -1,6 +1,6 @@
 # TaskLocale
 
-TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto (`eo`)
+TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto (`eo`), French (`fr`),
 Italian (`it`), and Spanish (`es`) packs add command aliases and translate attribute names
 and date words on the command line. Taskwarrior still supplies the reports
 and most output in English.
@@ -53,6 +53,8 @@ tasklocale proyecto:casa próximas
 ```
 
 With the Italian pack, run `tasklocale aggiungi scadenza:domani -- Comprare il pane`.
+
+With the French pack, run `tasklocale ajoute échéance:demain -- Acheter du pain`.
 
 Use `--` to pass description text verbatim. Use ISO 8601 durations such as
 `P2W` for two weeks. The `_commands` and `_columns` helpers list command
