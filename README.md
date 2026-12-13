@@ -15,7 +15,7 @@ I include only languages that I’ve personally studied and can speak to some ex
 | --- | --- | --- |
 | Esperanto | `eo` | `tasko kreu limo:morgaŭ -- Aĉeti panon` |
 | French | `fr` | `tâche ajoute échéance:demain -- Acheter du pain` |
-| Italian | `it` | `compito aggiungi scadenza:domani -- Comprare il pane` |
+| Italian | `it` | `dafare aggiungi scadenza:domani -- Comprare il pane` |
 | Russian | `ru` | `задача добавь срок:завтра -- Купить хлеб` |
 | Spanish | `es` | `tarea agrega vence:mañana -- Comprar pan` |
 
@@ -29,8 +29,10 @@ was written for Taskwarrior 2 and requires Python 2.
 
 ## Installation
 
-Install Python 3 and Taskwarrior 3, and make sure `task` and `~/bin` are on
-your `PATH`. From the repository directory, run:
+Install Python 3 and Taskwarrior 3, and make sure `task`, `~/bin`, and
+`/usr/local/bin` are on your `PATH`. The installer needs write access to
+`/usr/local/bin` to create the localized command symlink. From the repository
+directory, run:
 
 ```sh
 ./install.sh
@@ -38,9 +40,10 @@ your `PATH`. From the repository directory, run:
 
 Choose a language when prompted, or pass a code directly with
 `./install.sh --lang es` or `./install.sh --lang=es`. The installer selects
-the pack, adds the Taskwarrior configuration include, and creates the
-localized command shown in the table. Run it again to upgrade or select
-another pack. TaskLocale uses one active pack at a time.
+the pack, adds the Taskwarrior configuration include, and creates a symlink
+in `/usr/local/bin` to the wrapper in `~/bin`. It prints the localized command
+to use. Run it again to upgrade or select another pack. TaskLocale uses one
+active pack at a time.
 
 If you customize a built-in report’s columns, set its matching
 `report.<name>.labels` after the TaskLocale include in your Taskwarrior
