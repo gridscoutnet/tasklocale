@@ -28,21 +28,21 @@ for commands, attributes, and date words, and its report headings are in Cyrilli
 
 ## Installation
 
-Install Python 3 and Taskwarrior, and make sure `task`, `~/bin`, and
-`/usr/local/bin` are on your `PATH`. The installer needs write access to
-`/usr/local/bin` to create the localized command symlink. From the repository
-directory, run:
+Install Python 3 and Taskwarrior, and make sure `task` is on your `PATH`.
+From the repository directory, run:
 
 ```sh
 ./install.sh
 ```
 
 Use `--lang CODE` or `--lang=CODE` to skip the language prompt.
+Use `--bin-dir DIR` to skip the directory prompt. The default is `~/bin`.
+The installer warns if the chosen directory is outside your `PATH`.
 
-The installer selects the pack, adds the Taskwarrior configuration include, and creates a symlink
-in `/usr/local/bin` to the wrapper in `~/bin`. It prints the localized command
-to use. Run it again to upgrade or select another pack. TaskLocale uses one
-active pack at a time.
+The installer puts the wrapper and localized command symlink in the same
+directory, sets up the language pack, and prints the command to use. Run it
+again to upgrade or select another pack. TaskLocale uses one active pack
+at a time.
 
 If you customize a built-in report’s columns, set its matching
 `report.<name>.labels` after the TaskLocale include in your Taskwarrior
