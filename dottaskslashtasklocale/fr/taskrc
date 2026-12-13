@@ -55,19 +55,19 @@ alias.resume=summary
 nag=Vous avez des tâches plus urgentes.
 
 # Built-in report headings, based on the Taskwarrior 2.5.1 translation.
-report.long.labels=ID,A,Ajoutée,Modifiée,Dép,P,Projet,Étiquettes,Récurrence,Attente,Planifiée,Échéance,Jusqu’au,Description
+report.long.labels=ID,A,Ajoutée,Mod,Dép,P,Projet,Étiquettes,Récur,Attente,Plan,Échéance,Jusqu’au,Description
 report.list.labels=ID,Active,Âge,D,P,Projet,Étiquettes,R,Plan,Échéance,Jusqu’au,Description,Urg
 report.ls.labels=ID,A,D,Projet,Étiquettes,R,Attente,Pl,Échéance,Jusqu’au,Description
 report.minimal.labels=ID,Projet,Étiquettes,Description
-report.newest.labels=ID,Active,Ajoutée,Âge,Modifiée,D,P,Projet,Étiquettes,R,Attente,Plan,Échéance,Jusqu’au,Description
-report.oldest.labels=ID,Active,Ajoutée,Âge,Modifiée,D,P,Projet,Étiquettes,R,Attente,Plan,Échéance,Jusqu’au,Description
+report.newest.labels=ID,Active,Ajoutée,Âge,Mod,D,P,Projet,Étiquettes,R,Attente,Plan,Échéance,Jusqu’au,Description
+report.oldest.labels=ID,Active,Ajoutée,Âge,Mod,D,P,Projet,Étiquettes,R,Attente,Plan,Échéance,Jusqu’au,Description
 report.overdue.labels=ID,Active,Âge,Dép,P,Projet,Étiq,R,Pl,Échéance,Jusqu’au,Description,Urg
-report.active.labels=ID,Débutée,Active,Âge,D,P,Projet,Étiquettes,Récurrence,At,Plan,Échéance,Jusqu’au,Description
+report.active.labels=ID,Débutée,Active,Âge,D,P,Projet,Étiquettes,Récur,At,Plan,Échéance,Jusqu’au,Description
 report.completed.labels=ID,UUID,Ajoutée,Complétée,Âge,Dép,P,Projet,Étiquettes,R,Échéance,Description
-report.recurring.labels=ID,Active,Âge,D,P,Tâche mère,Projet,Étiquettes,Récurrence,Plan,Échéance,Jusqu’au,Description,Urg
-report.waiting.labels=ID,A,Âge,D,P,Projet,Étiquettes,R,Attente,Restant,Planifiée,Échéance,Jusqu’au,Description
+report.recurring.labels=ID,Active,Âge,D,P,Tâche mère,Projet,Étiquettes,Récur,Plan,Échéance,Jusqu’au,Description,Urg
+report.waiting.labels=ID,A,Âge,D,P,Projet,Étiquettes,R,Attente,Restant,Plan,Échéance,Jusqu’au,Description
 report.all.labels=ID,St,UUID,A,Âge,Complétée,D,P,Projet,Étiquettes,R,Attente,Plan,Échéance,Jusqu’au,Description
-report.next.labels=ID,Active,Âge,Dép,P,Projet,Étiq,Récurrence,Pl,Échéance,Jusqu’au,Description,Urg
+report.next.labels=ID,Active,Âge,Dép,P,Projet,Étiq,Récur,Pl,Échéance,Jusqu’au,Description,Urg
 report.ready.labels=ID,Active,Âge,D,P,Projet,Étiquettes,R,Pl,Échéance,Jusqu’au,Description,Urg
 report.blocked.labels=ID,Dép,Proj,Prio,Échéance,Active,Âge,Description
 report.unblocked.labels=ID,Dép,Proj,Prio,Échéance,Active,Âge,Description

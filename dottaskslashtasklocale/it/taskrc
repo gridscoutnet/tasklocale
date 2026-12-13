@@ -46,19 +46,19 @@ alias.riepilogo=summary
 nag=Hai attività più urgenti.
 
 # Built-in report headings, based on the Taskwarrior 2.5.1 translation.
-report.long.labels=ID,A,Aggiunto,Modificato,Dip,P,Progetto,Tags,Periodico,Attesa,Fissato,Scadenza,Fino a,Descrizione
+report.long.labels=ID,A,Aggiunto,Mod,Dip,P,Progetto,Tags,Period,Attesa,Fiss,Scadenza,Fino a,Descrizione
 report.list.labels=ID,Attivo,Età,D,P,Progetto,Tags,R,Fiss,Scadenza,Fino a,Descrizione,Urg
 report.ls.labels=ID,A,D,Progetto,Tags,R,Attesa,F,Scadenza,Fino a,Descrizione
 report.minimal.labels=ID,Progetto,Tags,Descrizione
-report.newest.labels=ID,Attivo,Aggiunto,Età,Modificato,D,P,Progetto,Tags,R,Attesa,Fiss,Scadenza,Fino a,Descrizione
-report.oldest.labels=ID,Attivo,Aggiunto,Età,Modificato,D,P,Progetto,Tags,R,Attesa,Fiss,Scadenza,Fino a,Descrizione
+report.newest.labels=ID,Attivo,Aggiunto,Età,Mod,D,P,Progetto,Tags,R,Attesa,Fiss,Scadenza,Fino a,Descrizione
+report.oldest.labels=ID,Attivo,Aggiunto,Età,Mod,D,P,Progetto,Tags,R,Attesa,Fiss,Scadenza,Fino a,Descrizione
 report.overdue.labels=ID,Attivo,Età,Dip,P,Progetto,Tag,R,F,Scadenza,Fino a,Descrizione,Urg
-report.active.labels=ID,Iniziato,Attivo,Età,D,P,Progetto,Tags,Periodico,At,Fiss,Scadenza,Fino a,Descrizione
+report.active.labels=ID,Iniziato,Attivo,Età,D,P,Progetto,Tags,Period,At,Fiss,Scadenza,Fino a,Descrizione
 report.completed.labels=ID,UUID,Aggiunto,Completato,Età,Dip,P,Progetto,Tags,R,Scadenza,Descrizione
-report.recurring.labels=ID,Attivo,Età,D,P,Task genitore,Progetto,Tags,Periodico,Fiss,Scadenza,Fino a,Descrizione,Urg
-report.waiting.labels=ID,A,Età,D,P,Progetto,Tags,R,Attesa,Rimanente,Fissato,Scadenza,Fino a,Descrizione
+report.recurring.labels=ID,Attivo,Età,D,P,Task genitore,Progetto,Tags,Period,Fiss,Scadenza,Fino a,Descrizione,Urg
+report.waiting.labels=ID,A,Età,D,P,Progetto,Tags,R,Attesa,Rimanente,Fiss,Scadenza,Fino a,Descrizione
 report.all.labels=ID,St,UUID,A,Età,Completato,D,P,Progetto,Tags,R,Attesa,Fiss,Scadenza,Fino a,Descrizione
-report.next.labels=ID,Attivo,Età,Dip,P,Progetto,Tag,Periodico,F,Scadenza,Fino a,Descrizione,Urg
+report.next.labels=ID,Attivo,Età,Dip,P,Progetto,Tag,Period,F,Scadenza,Fino a,Descrizione,Urg
 report.ready.labels=ID,Attivo,Età,D,P,Progetto,Tags,R,F,Scadenza,Fino a,Descrizione,Urg
 report.blocked.labels=ID,Dip,Prog,Pri,Scadenza,Attivo,Età,Descrizione
 report.unblocked.labels=ID,Dip,Prog,Pri,Scadenza,Attivo,Età,Descrizione
