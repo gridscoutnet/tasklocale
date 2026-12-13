@@ -13,16 +13,15 @@ I include only languages that I’ve personally studied and can speak to some ex
 
 | Language | Pack | Example |
 | --- | --- | --- |
-| Esperanto | `eo` | `tasklocale kreu limo:morgaŭ -- Aĉeti panon` |
-| French | `fr` | `tasklocale ajoute échéance:demain -- Acheter du pain` |
-| Italian | `it` | `tasklocale aggiungi scadenza:domani -- Comprare il pane` |
-| Russian | `ru` | `tasklocale добавь срок:завтра -- Купить хлеб` |
-| Spanish | `es` | `tasklocale agrega vence:mañana -- Comprar pan` |
+| Esperanto | `eo` | `tasko kreu limo:morgaŭ -- Aĉeti panon` |
+| French | `fr` | `tâche ajoute échéance:demain -- Acheter du pain` |
+| Italian | `it` | `compito aggiungi scadenza:domani -- Comprare il pane` |
+| Russian | `ru` | `задача добавь срок:завтра -- Купить хлеб` |
+| Spanish | `es` | `tarea agrega vence:mañana -- Comprar pan` |
 
 French, Italian, and Spanish accented command aliases also accept spellings
 without diacritics. The Russian pack accepts Cyrillic and Latin transliteration
-for commands, attributes, and date words, even within one command. Its report
-headings are in Cyrillic.
+for commands, attributes, and date words, and its report headings are in Cyrillic.
 
 The current packs were tested with Taskwarrior 3.6.0. The
 [earlier Esperanto-only wrapper](https://github.com/jeremyreeder/tasklocale/tree/3b7461004380a2b249765630388d48db19ce92b7)
@@ -34,30 +33,18 @@ Install Python 3 and Taskwarrior 3, and make sure `task` and `~/bin` are on
 your `PATH`. From the repository directory, run:
 
 ```sh
-mkdir -p ~/.task ~/bin
-cp -R dottaskslashtasklocale ~/.task/tasklocale
-cp tasklocale ~/bin/
-ln -s eo ~/.task/tasklocale/locale
+./install.sh
 ```
 
-These commands assume a fresh installation and select Esperanto. Substitute
-any pack code from the table for `eo` to select another language. To upgrade
-an existing installation, update the wrapper, the shared `taskrc`, and the
-pack you use. If your Esperanto symlink still points to `epo-RUS`, update it
-to point to `eo`.
-
-Add the following line to your Taskwarrior configuration file:
-
-```text
-include ~/.task/tasklocale/taskrc
-```
+Choose a language when prompted, or pass a code directly with
+`./install.sh --lang es` or `./install.sh --lang=es`. The installer selects
+the pack, adds the Taskwarrior configuration include, and creates the
+localized command shown in the table. Run it again to upgrade or select
+another pack. TaskLocale uses one active pack at a time.
 
 If you customize a built-in report’s columns, set its matching
-`report.<name>.labels` after this include so the headings match your layout.
-
-To use the Esperanto name `tasko`, optionally run
-`ln -s tasklocale ~/bin/tasko`. For Spanish, you can use
-`ln -s tasklocale ~/bin/tarea`.
+`report.<name>.labels` after the TaskLocale include in your Taskwarrior
+configuration so the headings match your layout.
 
 ## Usage
 
