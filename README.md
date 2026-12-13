@@ -2,8 +2,9 @@
 
 TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto (`eo`), French (`fr`),
 Italian (`it`), Russian (`ru`), and Spanish (`es`) packs add command aliases and translate attribute names
-and date words on the command line. Taskwarrior still supplies the reports
-and most output in English.
+and date words on the command line. The packs also translate column headings
+in the built-in task reports. Taskwarrior still supplies most other output in
+English.
 
 ## Installation
 
@@ -31,6 +32,9 @@ Add the following line to your Taskwarrior configuration file:
 ```text
 include ~/.task/tasklocale/taskrc
 ```
+
+If you customize a built-in report’s columns, set its matching
+`report.<name>.labels` after this include so the headings match your layout.
 
 To use the Esperanto name `tasko`, optionally run
 `ln -s tasklocale ~/bin/tasko`. For Spanish, you can use

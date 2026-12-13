@@ -51,3 +51,22 @@ alias.columnas=columns
 alias.resumen=summary
 
 nag=Tienes tareas más urgentes.
+
+# Built-in report headings, based on the Taskwarrior 2.5.1 translation.
+report.long.labels=ID,A,Añadida,Modificada,Dep,P,Proyecto,Marcas,Recurrencia,Espera,Programada,Vencimiento,Hasta,Descripción
+report.list.labels=ID,Activa,Edad,D,P,Proyecto,Marcas,R,Prog,Vencimiento,Hasta,Descripción,Urg
+report.ls.labels=ID,A,D,Proyecto,Marcas,R,Espera,Pr,Vencimiento,Hasta,Descripción
+report.minimal.labels=ID,Proyecto,Marcas,Descripción
+report.newest.labels=ID,Activa,Añadida,Edad,Modificada,D,P,Proyecto,Marcas,R,Espera,Prog,Vencimiento,Hasta,Descripción
+report.oldest.labels=ID,Activa,Añadida,Edad,Modificada,D,P,Proyecto,Marcas,R,Espera,Prog,Vencimiento,Hasta,Descripción
+report.overdue.labels=ID,Activa,Edad,Dep,P,Proyecto,Marca,R,Pr,Vencimiento,Hasta,Descripción,Urg
+report.active.labels=ID,Comenzada,Activa,Edad,D,P,Proyecto,Marcas,Recurrencia,E,Prog,Vencimiento,Hasta,Descripción
+report.completed.labels=ID,UUID,Añadida,Completada,Edad,Dep,P,Proyecto,Marcas,R,Vencimiento,Descripción
+report.recurring.labels=ID,Activa,Edad,D,P,Tarea madre,Proyecto,Marcas,Recurrencia,Prog,Vencimiento,Hasta,Descripción,Urg
+report.waiting.labels=ID,A,Edad,D,P,Proyecto,Marcas,R,Espera,Restante,Programada,Vencimiento,Hasta,Descripción
+report.all.labels=ID,Est,UUID,A,Edad,Completada,D,P,Proyecto,Marcas,R,Espera,Prog,Vencimiento,Hasta,Descripción
+report.next.labels=ID,Activa,Edad,Dep,P,Proyecto,Marca,Recurrencia,Pr,Vencimiento,Hasta,Descripción,Urg
+report.ready.labels=ID,Activa,Edad,D,P,Proyecto,Marcas,R,Pr,Vencimiento,Hasta,Descripción,Urg
+report.blocked.labels=ID,Dep,Proy,Pri,Vencimiento,Activa,Edad,Descripción
+report.unblocked.labels=ID,Dep,Proy,Pri,Vencimiento,Activa,Edad,Descripción
+report.blocking.labels=ID,UUID,A,Dep,Proyecto,Marcas,R,E,Prog,Vencimiento,Hasta,Descripción,Urg

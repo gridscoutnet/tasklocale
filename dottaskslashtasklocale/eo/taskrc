@@ -54,3 +54,22 @@ alias.resumo=summary
 nag=Vi havas pliurĝajn taskojn.
 # Se la uzo de Esperanta simbolo anstataŭ asterisko amuzas vin, malkomentu la sekvantan agordon.
 #active.indicator=★
+
+# Built-in report headings, based on the Taskwarrior 2.5.1 translation.
+report.long.labels=ID,Ak,Kreita,Modifo,Dep,P,Projekto,Etikedoj,Reokazas,Atendu,Fiksa,Datlimo,Ĝis,Priskribo
+report.list.labels=ID,Aktiva,Aĝo,D,P,Projekto,Etikedoj,R,Fiks,Datlimo,Ĝis,Priskribo,Urĝ
+report.ls.labels=ID,Ak,D,Projekto,Etikedoj,R,Atendu,F,Datlimo,Ĝis,Priskribo
+report.minimal.labels=ID,Projekto,Etikedoj,Priskribo
+report.newest.labels=ID,Aktiva,Kreita,Aĝo,Modifo,D,P,Projekto,Etikedoj,R,Atendu,Fiks,Datlimo,Ĝis,Priskribo
+report.oldest.labels=ID,Aktiva,Kreita,Aĝo,Modifo,D,P,Projekto,Etikedoj,R,Atendu,Fiks,Datlimo,Ĝis,Priskribo
+report.overdue.labels=ID,Aktiva,Aĝo,Dep,P,Projekto,Etik,R,F,Datlimo,Ĝis,Priskribo,Urĝ
+report.active.labels=ID,Ekita,Aktiva,Aĝo,D,P,Projekto,Etikedoj,Reokazas,At,Fiks,Datlimo,Ĝis,Priskribo
+report.completed.labels=ID,UUID,Kreita,Finita,Aĝo,Dep,P,Projekto,Etikedoj,R,Datlimo,Priskribo
+report.recurring.labels=ID,Aktiva,Aĝo,D,P,Patra tasko,Projekto,Etikedoj,Reokazas,Fiks,Datlimo,Ĝis,Priskribo,Urĝ
+report.waiting.labels=ID,Ak,Aĝo,D,P,Projekto,Etikedoj,R,Atendu,Restas,Fiksa,Datlimo,Ĝis,Priskribo
+report.all.labels=ID,St,UUID,Ak,Aĝo,Finita,D,P,Projekto,Etikedoj,R,Atendu,Fiks,Datlimo,Ĝis,Priskribo
+report.next.labels=ID,Aktiva,Aĝo,Dep,P,Projekto,Etik,Reokazas,F,Datlimo,Ĝis,Priskribo,Urĝ
+report.ready.labels=ID,Aktiva,Aĝo,D,P,Projekto,Etikedoj,R,F,Datlimo,Ĝis,Priskribo,Urĝ
+report.blocked.labels=ID,Dep,Proj,Pri,Datlimo,Aktiva,Aĝo,Priskribo
+report.unblocked.labels=ID,Dep,Proj,Pri,Datlimo,Aktiva,Aĝo,Priskribo
+report.blocking.labels=ID,UUID,Ak,Dep,Projekto,Etikedoj,R,At,Fiks,Datlimo,Ĝis,Priskribo,Urĝ
