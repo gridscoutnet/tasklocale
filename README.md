@@ -12,7 +12,7 @@ and has been tested with versions up to 3.6.0.
 prompts, and status messages is outside TaskLocale's scope. Taskwarrior
 continues to display those messages in English.
 
-I include only languages that I’ve personally studied and can speak to some extent.
+I include only languages that I’ve actively studied for at least a year.
 
 | Language | Pack | Example |
 | --- | --- | --- |
