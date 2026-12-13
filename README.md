@@ -35,9 +35,8 @@ From the repository directory, run:
 ./install.sh
 ```
 
-Use `--lang CODE` or `--lang=CODE` to skip the language prompt.
-Use `--bin-dir DIR` to skip the directory prompt. The default is `~/bin`.
-The installer warns if the chosen directory is outside your `PATH`.
+Use `--lang=CODE` and `--bin-dir=DIR` to skip the corresponding prompts.
+The default bin directory is `~/bin`.
 
 The installer puts the wrapper and localized command symlink in the same
 directory, sets up the language pack, and prints the command to use. Run it
