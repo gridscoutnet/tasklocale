@@ -1,0 +1,53 @@
+# Alias de comandos para Taskwarrior en español
+
+# Cambios y configuración
+alias.configura=config
+alias.agrega=add
+alias.anexa=append
+alias.antepón=prepend
+alias.antepon=prepend
+alias.inicia=start
+alias.detén=stop
+alias.deten=stop
+alias.termina=done
+alias.borra=delete
+alias.anota=annotate
+alias.desanota=denotate
+alias.duplica=duplicate
+alias.deshaz=undo
+alias.modifica=modify
+alias.muestra=show
+alias.edita=edit
+alias.registra=log
+alias.sincroniza=synchronize
+
+# Informes y consultas
+alias.activas=active
+alias.enespera=waiting
+alias.bloqueantes=blocking
+alias.bloqueadas=blocked
+alias.todas=all
+alias.terminadas=completed
+alias.información=information
+alias.informacion=information
+alias.antiguas=oldest
+alias.desbloqueadas=unblocked
+alias.cuenta=count
+alias.nuevas=newest
+alias.listas=ready
+alias.proyectos=projects
+alias.próximas=next
+alias.proximas=next
+alias.informes=reports
+alias.versión=version
+alias.avance.mensual=burndown.monthly
+alias.avance.semanal=burndown.weekly
+alias.avance.diario=burndown.daily
+alias.avance=burndown.daily
+alias.identificadores=ids
+alias.calendario=calendar
+alias.colores=colors
+alias.columnas=columns
+alias.resumen=summary
+
+nag=Tienes tareas más urgentes.

@@ -1,8 +1,9 @@
 # TaskLocale
 
-TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto pack
-adds command aliases and translates attribute names and date words on the
-command line. Taskwarrior still supplies the reports and most output in English.
+TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto (`eo`)
+and Spanish (`es`) packs add command aliases and translate attribute names
+and date words on the command line. Taskwarrior still supplies the reports
+and most output in English.
 
 ## Installation
 
@@ -21,6 +22,10 @@ installation, copy the repository's `eo` pack into your installed
 `tasklocale` directory, replace the `locale` symlink so that it points to
 `eo`, and update the wrapper and shared `taskrc` from the repository.
 
+For Spanish, use `es` as the symlink target. To switch an existing installation
+to Spanish, copy the `es` pack into your installed `tasklocale` directory and
+point the `locale` symlink at `es`.
+
 Add the following line to your Taskwarrior configuration file:
 
 ```text
@@ -28,7 +33,8 @@ include ~/.task/tasklocale/taskrc
 ```
 
 To use the Esperanto name `tasko`, optionally run
-`ln -s tasklocale ~/bin/tasko`.
+`ln -s tasklocale ~/bin/tasko`. For Spanish, you can use
+`ln -s tasklocale ~/bin/tarea`.
 
 ## Usage
 
@@ -37,6 +43,13 @@ tasklocale kreu limo:morgaŭ -- Aĉeti panon
 tasklocale projekto:hejmo proksimaj
 tasklocale _commands
 tasklocale _columns
+```
+
+With the Spanish pack:
+
+```sh
+tasklocale agrega vence:mañana -- Comprar pan
+tasklocale proyecto:casa próximas
 ```
 
 Use `--` to pass description text verbatim. Use ISO 8601 durations such as
