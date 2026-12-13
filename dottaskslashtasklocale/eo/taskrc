@@ -1,4 +1,4 @@
-# epo-RUS/taskrc — a Taskwarrior RC file for use with the Esperanto language
+# eo/taskrc — a Taskwarrior RC file for use with the Esperanto language
 
 # komandoj modifantaj
 alias.agordu=config
@@ -18,8 +18,6 @@ alias.predonu=prepend
 alias.redaktu=edit
 alias.registru=log
 alias.sinkronigu=synchronize
-alias.ŝelo=shell
-alias.sxelo=shell
 alias.malkomentu=denotate
 
 # raportoj

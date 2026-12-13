@@ -1,94 +1,89 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
+#!/usr/bin/env python3
 # TaskLocale: A localized wrapper for Taskwarrior, ©2018 Jeremy John Reeder
 
-import os, re, sys
-#from pathlib2 import Path
-from subprocess import call, PIPE, Popen
+import re
+import subprocess
+import sys
+from pathlib import Path
 
-def _commands():
-    # TaskLocale's commands are implemented as Taskwarrior aliases, so we ask Taskwarrior to list its aliases.
-    call(['task', '_aliases'])
 
-def _aliases():
-    # TaskLocale considers all of its aliases to be commands, so listing aliases her would be redundant.
-    pass
+CONFIG = Path.home() / ".task" / "tasklocale"
+FIELD = re.compile(r"(?P<field>[^\W\d]\w*)(?P<modifier>\.\w+)?(?P<operator>[:<=>!~]+)")
+DATE_FIELDS = {"due", "end", "entry", "modified", "scheduled", "start", "until", "wait"}
+LITERAL_DATE_MODIFIERS = {".contains", ".has", ".hasnt", ".startswith", ".endswith", ".word", ".noword"}
+DATE_WORD = re.compile(r"[^\W\d_]+")
+BOOLEAN_WORDS = {"true", "false", "yes", "no"}
+COMPLETION_COMMANDS = {"_commands", "_aliases", "_columns", "_zshattributes", "_zshcommands"}
 
-def _zshcommands():
-    # Let's have Taskwarrior list its commands with descriptions, then append TaskLocale's commands without descriptions. That's good enough for now, as it makes all of the commands usable with tab-completion. In the future, let's describe TaskLocale's commands appropriately and remove from the list any built-in Taskwarrior commands that have been replaced by TaskLocale commands.
-    call(['task', '_zshcommands'])
-    proc=Popen(['tasklocale', '_commands'], stdout=PIPE)
-    out=proc.communicate()[0]
-    localized_commands=out.rstrip().split('\n')
-    for command in localized_commands:
-        print command+'::'
 
-lazy_column_dictionary={}
-def get_column_dictionary():
-    if len(lazy_column_dictionary)==0:
-        local_column_file=os.environ['HOME']+'/.task/tasklocale/locale/columns'
-        with open(local_column_file, 'r') as f:
-            for line in f:
-                (key,val)=line.rstrip().split('\t')
-                lazy_column_dictionary[key]=val
-    return lazy_column_dictionary
+def read_dictionary():
+    with (CONFIG / "locale" / "columns").open(encoding="utf-8") as source:
+        return dict(line.rstrip("\n").split("\t") for line in source)
 
-lazy_columns={}
-def get_columns():
-    # Here we list all TaskLocale column-name translations, as well as any untranslated built-in Taskwarrior columns and UDAs. We also include translations of months, days, and other time and period references contained in our "columns" file, because Taskwarrior has no underscore-prefixed command intended for autocompletion of these references, and they're roughly equivalent to column names in the way they're used on the command line.
-    global lazy_columns
-    if len(lazy_columns)==0:
-        column_dictionary=get_column_dictionary()
-        proc=Popen(['task', '_columns'], stdout=PIPE)
-        out=proc.communicate()[0]
-        proc.returncode==0 or sys.exit('Failed to get list of column names from Taskwarrior.')
-        canonical_columns=set(out.rstrip().split('\n'))
-        lazy_columns=(canonical_columns-set(column_dictionary.values())).union(set(column_dictionary.keys()))
-    return lazy_columns
 
-def _columns():
-    for column in get_columns():
-        print column
+def task_lines(command):
+    return subprocess.check_output(["task", command], encoding="utf-8").splitlines()
 
-def _zshattributes():
-    for column in get_columns():
-        print column+':'+column
 
-commands={
-    '_commands': _commands,
-    '_aliases': _aliases,
-    '_columns': _columns,
-    '_zshattributes': _zshattributes,
-    '_zshcommands': _zshcommands
-}
+def complete(command):
+    if command == "_aliases":
+        return
+    if command == "_commands":
+        subprocess.run(["task", "_aliases"], check=True)
+        return
+    if command == "_zshcommands":
+        subprocess.run(["task", "_zshcommands"], check=True)
+        for name in task_lines("_aliases"):
+            print(f"{name}::")
+        return
 
-def create_configuration_symlink_if_needed():
+    dictionary = read_dictionary()
+    columns = set(task_lines("_columns"))
+    for name in sorted(columns.difference(dictionary.values()).union(dictionary)):
+        print(f"{name}:{name}" if command == "_zshattributes" else name)
+
+
+def translate_argument(argument, dictionary):
+    match = FIELD.match(argument)
+    if match is None or match["field"] == "rc":
+        return argument
+
+    field = dictionary.get(match["field"], match["field"])
+    modifier = match["modifier"] or ""
+    value = argument[match.end():]
+    if field in DATE_FIELDS and modifier not in LITERAL_DATE_MODIFIERS and "~" not in match["operator"]:
+        def translate_date_word(word):
+            original = word.group()
+            translated = dictionary.get(original, original)
+            return original if translated in BOOLEAN_WORDS else translated
+
+        value = DATE_WORD.sub(translate_date_word, value)
+    return f'{field}{modifier}{match["operator"]}{value}'
+
+
+def main(arguments):
+    if not (CONFIG / "taskrc").is_file():
+        sys.exit(f"TaskLocale configuration is missing at {CONFIG / 'taskrc'}. See the installation instructions.")
+
+    if len(arguments) == 1 and arguments[0] in COMPLETION_COMMANDS:
+        complete(arguments[0])
+        return 0
+
+    dictionary = None
+    for index, argument in enumerate(arguments):
+        if argument == "--":
+            break
+        if FIELD.match(argument):
+            if dictionary is None:
+                dictionary = read_dictionary()
+            arguments[index] = translate_argument(argument, dictionary)
+    return subprocess.run(["task", *arguments]).returncode
+
+
+if __name__ == "__main__":
     try:
-        f=open(os.environ['HOME']+'/.task/tasklocale/taskrc', 'r')
-        f.close
-    except:
-        if os.path.exists(os.environ['HOME']+'/.task/tasklocale'):
-            sys.exit('Whoa! You have an invalid TaskLocale configuration at /.task/tasklocale.')
-        else:
-            print 'TaskLocale configuration directory does not yet exist at ~/.task/tasklocale. Creating it now, as a symbolic link.'
-            sys.exit("On second thought, I haven't implemented that correctly yet. Eek!")
-            # The following should have the absolute directory path to the tasklocale script, not the absolute file path.
-            proc=Popen(['ln', '-s', os.path.abspath(sys.argv[0])+'/dottaskslashtasklocale', os.environ['HOME']+'/.task/tasklocale'], stdout=PIPE)
-            proc.returncode==0 or sys.exit('Failed to create link.')
-
-create_configuration_symlink_if_needed()
-if len(sys.argv)==2 and sys.argv[1] in commands:
-    # execute a localized underscore-prefixed command for autocompletion
-    commands[sys.argv[1]]()
-else: # canonicalize the localized input and pass it to Taskwarrior
-    argv=sys.argv # take the original command
-    argv[0]='task' # reässign the command to Taskwarrior
-    operator_pattern=re.compile(r'[:<=>!~]') # regex for column-comparison operator
-    for i in range(1, len(argv)):
-        if argv[i]=='--': # double dash escapes remainder of command, forcing interepretation as description text
-            break; # pass the remainder of the command verbatim
-        if operator_pattern.search(argv[i]): # comparison operator found, so interpret text as column name
-            dictionary = get_column_dictionary()
-            for (local,canonical) in dictionary.items(): # canonicalize columns
-                argv[i]=re.sub(re.compile('(?<!\w)'+local+'(?!\w)'), canonical, argv[i])
-    call(argv)
+        sys.exit(main(sys.argv[1:]))
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except (OSError, ValueError) as error:
+        sys.exit(f"TaskLocale: {error}")

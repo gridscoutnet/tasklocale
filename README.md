@@ -1,40 +1,44 @@
-== How to Install TaskLocale ==
+# TaskLocale
 
-NOTE: These steps assume that ~/bin is included within your PATH environment variable.
+TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto pack
+adds command aliases and translates attribute names and date words on the
+command line. Taskwarrior still supplies the reports and most output in English.
 
-1. Compile Taskwarrior for your language of choice. Besides English, it supports German, Russian, French, Japanese, Portuguese, Spanish, Italian, and Polish.
+## Installation
 
-2. Execute the following commands:
-	cp -R dottaskslashtasklocale ~/.task/tasklocale
-	cp tasklocale ~/bin
+Install Python 3 and Taskwarrior 3, and make sure `task` and `~/bin` are on
+your `PATH`. From the repository directory, run:
 
-3. Create a symbolic link to your language of choice, such as epo-RUS.
-	ln -s epo-RUS ~/.task/tasklocale/locale
+```sh
+mkdir -p ~/.task ~/bin
+cp -R dottaskslashtasklocale ~/.task/tasklocale
+cp tasklocale ~/bin/
+ln -s eo ~/.task/tasklocale/locale
+```
 
-4. Edit ~/.taskrc, adding the following line:
-	include ~/.task/tasklocale/taskrc
+These commands assume a fresh TaskLocale installation. For an existing
+installation, copy the repository's `eo` pack into your installed
+`tasklocale` directory, replace the `locale` symlink so that it points to
+`eo`, and update the wrapper and shared `taskrc` from the repository.
 
-5. Create a symbolic link for your language's word for "task", if you like.
-	Esperanto: ln -s tasklocale ~/bin/tasko
+Add the following line to your Taskwarrior configuration file:
 
+```text
+include ~/.task/tasklocale/taskrc
+```
 
-== How to Use TaskLocale ==
+To use the Esperanto name `tasko`, optionally run
+`ln -s tasklocale ~/bin/tasko`.
 
-TaskLocale is merely a localization wrapper for Taskwarrior, so usage is the same as using Taskwarrior, except that inputs are understood in your own language. More specifically, localized equivalents of the following are understood:
-	- commands
-	- column names
-	- month names and standard abbreviations
-	- day names and standard abbreviations
-	- miscellaneous time references:
-		- now
-		- tomorrow
-		- easter
-		- someday
-	- true and false
-	- yes and no
+## Usage
 
-Localized equivalents of time-period references such as "2wk" are not supported. ISO-8601 time-period references such as "P2W" are recommended.
+```sh
+tasklocale kreu limo:morgaŭ -- Aĉeti panon
+tasklocale projekto:hejmo proksimaj
+tasklocale _commands
+tasklocale _columns
+```
 
-To see a list of supported commands, columns, and time references in your language of choice, run the following commands:
-	tasklocale _commands
-	tasklocale _columns
+Use `--` to pass description text verbatim. Use ISO 8601 durations such as
+`P2W` for two weeks. The `_commands` and `_columns` helpers list command
+aliases and the available attribute and date vocabulary.

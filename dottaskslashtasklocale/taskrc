@@ -1,8 +1,7 @@
 # Taskwarrior configuration file for use with TaskLocale
 
 # Localized command aliases and display configuration
-# Change the ISO 639-2 language reference to the language of your choosing.
-# The directory must exist, of course, and contain TaskLocale configuration files.
+# The locale symlink selects the TaskLocale language pack.
 include ~/.task/tasklocale/locale/taskrc
 
 # Disable abbreviations, since Taskwarrior's support for them is mostly limited to English anyway.
