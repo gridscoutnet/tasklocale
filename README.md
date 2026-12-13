@@ -1,10 +1,27 @@
 # TaskLocale
 
-TaskLocale is a Python 3 wrapper for Taskwarrior. The included Esperanto (`eo`), French (`fr`),
-Italian (`it`), Russian (`ru`), and Spanish (`es`) packs add command aliases and translate attribute names
-and date words on the command line. The packs also translate column headings
-in the built-in task reports. Taskwarrior still supplies most other output in
-English.
+TaskLocale is a Python 3 wrapper for Taskwarrior 3. Its language packs add
+localized commands, attribute names, date words, and completion vocabulary.
+They also set localized column headings for 17 built-in task reports, including
+`next`, `list`, and `minimal`. Taskwarrior's help, error messages, and most
+other output remain in English.
+
+| Language | Pack | Example |
+| --- | --- | --- |
+| Esperanto | `eo` | `tasklocale kreu limo:morgaŭ -- Aĉeti panon` |
+| French | `fr` | `tasklocale ajoute échéance:demain -- Acheter du pain` |
+| Italian | `it` | `tasklocale aggiungi scadenza:domani -- Comprare il pane` |
+| Russian | `ru` | `tasklocale добавь срок:завтра -- Купить хлеб` |
+| Spanish | `es` | `tasklocale agrega vence:mañana -- Comprar pan` |
+
+French, Italian, and Spanish accented command aliases also accept spellings
+without diacritics. The Russian pack accepts Cyrillic and Latin transliteration
+for commands, attributes, and date words, even within one command. Its report
+headings are in Cyrillic.
+
+The current packs were tested with Taskwarrior 3.6.0. The
+[earlier Esperanto-only wrapper](https://github.com/jeremyreeder/tasklocale/tree/3b7461004380a2b249765630388d48db19ce92b7)
+was written for Taskwarrior 2 and requires Python 2.
 
 ## Installation
 
@@ -18,14 +35,11 @@ cp tasklocale ~/bin/
 ln -s eo ~/.task/tasklocale/locale
 ```
 
-These commands assume a fresh TaskLocale installation. For an existing
-installation, copy the repository's `eo` pack into your installed
-`tasklocale` directory, replace the `locale` symlink so that it points to
-`eo`, and update the wrapper and shared `taskrc` from the repository.
-
-Set the `locale` symlink target to the language pack you want to use. To
-switch an existing installation, copy that pack into your installed
-`tasklocale` directory and update the symlink.
+These commands assume a fresh installation and select Esperanto. Substitute
+any pack code from the table for `eo` to select another language. To upgrade
+an existing installation, update the wrapper, the shared `taskrc`, and the
+pack you use. If your Esperanto symlink still points to `epo-RUS`, update it
+to point to `eo`.
 
 Add the following line to your Taskwarrior configuration file:
 
@@ -42,35 +56,17 @@ To use the Esperanto name `tasko`, optionally run
 
 ## Usage
 
-```sh
-tasklocale kreu limo:morgaŭ -- Aĉeti panon
-tasklocale projekto:hejmo proksimaj
-tasklocale _commands
-tasklocale _columns
-```
-
-With the Spanish pack:
+Use the command and attribute spellings from your selected language pack. For
+example, the Spanish command below filters the next-task report by project.
 
 ```sh
-tasklocale agrega vence:mañana -- Comprar pan
 tasklocale proyecto:casa próximas
 ```
 
-With the Italian pack, run `tasklocale aggiungi scadenza:domani -- Comprare il pane`.
-
-With the French pack, run `tasklocale ajoute échéance:demain -- Acheter du pain`.
-
-The Russian pack accepts both Cyrillic and Latin transliteration in the same
-installation. For example, these commands are equivalent:
-
-```sh
-tasklocale добавь срок:завтра -- Купить хлеб
-tasklocale dobav srok:zavtra -- Купить хлеб
-```
-
-The Latin spellings use `kh` for `х`, `shch` for `щ`, and omit the soft and
-hard signs. Use `_commands` and `_columns` to look up the accepted spellings.
+The Russian example above can also be written as
+`tasklocale dobav srok:zavtra -- Купить хлеб`. The Latin spellings use `kh`
+for `х`, `shch` for `щ`, and omit the soft and hard signs.
 
 Use `--` to pass description text verbatim. Use ISO 8601 durations such as
-`P2W` for two weeks. The `_commands` and `_columns` helpers list command
-aliases and the available attribute and date vocabulary.
+`P2W` for two weeks. Run `tasklocale _commands` to list command aliases and
+`tasklocale _columns` to list the available attribute and date vocabulary.
