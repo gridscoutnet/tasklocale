@@ -1,9 +1,12 @@
 # TaskLocale
 
-TaskLocale is a Python 3 wrapper for Taskwarrior 3. Its language packs add
+TaskLocale is a Python 3 wrapper for Taskwarrior. Its language packs add
 localized commands, attribute names, date words, and completion vocabulary.
 They also set localized column headings for 17 built-in task reports, including
 `next`, `list`, and `minimal`.
+
+**Compatibility.** TaskLocale is intended to work with Taskwarrior 2 and 3
+and has been tested with versions up to 3.6.0.
 
 **Out of scope.** Translating Taskwarrior's own help, errors, warnings,
 prompts, and status messages is outside TaskLocale's scope. Taskwarrior
@@ -23,13 +26,9 @@ French, Italian, and Spanish accented command aliases also accept spellings
 without diacritics. The Russian pack accepts Cyrillic and Latin transliteration
 for commands, attributes, and date words, and its report headings are in Cyrillic.
 
-The current packs were tested with Taskwarrior 3.6.0. The
-[earlier Esperanto-only wrapper](https://github.com/jeremyreeder/tasklocale/tree/3b7461004380a2b249765630388d48db19ce92b7)
-was written for Taskwarrior 2 and requires Python 2.
-
 ## Installation
 
-Install Python 3 and Taskwarrior 3, and make sure `task`, `~/bin`, and
+Install Python 3 and Taskwarrior, and make sure `task`, `~/bin`, and
 `/usr/local/bin` are on your `PATH`. The installer needs write access to
 `/usr/local/bin` to create the localized command symlink. From the repository
 directory, run:
