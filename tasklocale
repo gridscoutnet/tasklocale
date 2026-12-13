@@ -11,7 +11,7 @@ CONFIG = Path.home() / ".task" / "tasklocale"
 FIELD = re.compile(r"(?P<field>[^\W\d]\w*)(?P<modifier>\.\w+)?(?P<operator>[:<=>!~]+)")
 DATE_FIELDS = {"due", "end", "entry", "modified", "scheduled", "start", "until", "wait"}
 LITERAL_DATE_MODIFIERS = {".contains", ".has", ".hasnt", ".startswith", ".endswith", ".word", ".noword"}
-DATE_WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+DATE_WORD = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 BOOLEAN_WORDS = {"true", "false", "yes", "no"}
 COMPLETION_COMMANDS = {"_commands", "_aliases", "_columns", "_zshattributes", "_zshcommands"}
 
