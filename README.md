@@ -37,9 +37,9 @@ directory, run:
 ./install.sh
 ```
 
-Choose a language when prompted, or pass a code directly with
-`./install.sh --lang es` or `./install.sh --lang=es`. The installer selects
-the pack, adds the Taskwarrior configuration include, and creates a symlink
+Use `--lang CODE` or `--lang=CODE` to skip the language prompt.
+
+The installer selects the pack, adds the Taskwarrior configuration include, and creates a symlink
 in `/usr/local/bin` to the wrapper in `~/bin`. It prints the localized command
 to use. Run it again to upgrade or select another pack. TaskLocale uses one
 active pack at a time.
