@@ -38,11 +38,11 @@ if [ "${lang+x}" != x ]; then
 fi
 
 case $lang in
-    eo) alias_name=tasko ;;
-    fr) alias_name=tâche ;;
-    it) alias_name=dafare ;;
-    ru) alias_name=задача ;;
-    es) alias_name=tarea ;;
+    eo) set -- tasko ;;
+    fr) set -- tâche ;;
+    it) set -- dafare ;;
+    ru) set -- задача zadacha ;;
+    es) set -- tarea ;;
     *) printf 'Unknown language: %s\n' "$lang" >&2; usage >&2; exit 2 ;;
 esac
 
@@ -74,7 +74,6 @@ bin_dir=$(CDPATH= cd -P -- "$bin_dir" && pwd -P)
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 pack_dir=$HOME/.task/tasklocale
 locale_link=$pack_dir/locale
-alias_link=$bin_dir/$alias_name
 wrapper=$bin_dir/tasklocale
 
 if [ -n "${TASKRC:-}" ]; then
@@ -89,17 +88,18 @@ if [ -e "$locale_link" ] && [ ! -L "$locale_link" ]; then
     printf 'Cannot replace %s because it is not a symlink.\n' "$locale_link" >&2
     exit 1
 fi
-alias_target=
-if [ -L "$alias_link" ]; then
-    alias_target=$(readlink "$alias_link")
-    case $alias_target in
-        tasklocale|"$wrapper"|"$HOME/bin/tasklocale") ;;
-        *) printf 'Command path already exists: %s\n' "$alias_link" >&2; exit 1 ;;
-    esac
-elif [ -e "$alias_link" ]; then
-    printf 'Command path already exists: %s\n' "$alias_link" >&2
-    exit 1
-fi
+for alias_name do
+    alias_link=$bin_dir/$alias_name
+    if [ -L "$alias_link" ]; then
+        case $(readlink "$alias_link") in
+            tasklocale|"$wrapper"|"$HOME/bin/tasklocale") ;;
+            *) printf 'Command path already exists: %s\n' "$alias_link" >&2; exit 1 ;;
+        esac
+    elif [ -e "$alias_link" ]; then
+        printf 'Command path already exists: %s\n' "$alias_link" >&2
+        exit 1
+    fi
+done
 mkdir -p "$pack_dir/$lang" "$(dirname -- "$taskrc")"
 cp "$source_dir/dottaskslashtasklocale/taskrc" "$pack_dir/taskrc"
 cp "$source_dir/dottaskslashtasklocale/$lang/taskrc" "$source_dir/dottaskslashtasklocale/$lang/columns" "$pack_dir/$lang/"
@@ -111,19 +111,25 @@ fi
 if [ ! -L "$locale_link" ]; then
     ln -s "$lang" "$locale_link"
 fi
-if [ "$alias_target" != tasklocale ]; then
-    if [ -n "$alias_target" ]; then
+for alias_name do
+    alias_link=$bin_dir/$alias_name
+    if [ -L "$alias_link" ] && [ "$(readlink "$alias_link")" != tasklocale ]; then
         rm "$alias_link"
     fi
-    ln -s tasklocale "$alias_link"
-fi
+    if [ ! -L "$alias_link" ]; then
+        ln -s tasklocale "$alias_link"
+    fi
+done
 
 include='include ~/.task/tasklocale/taskrc'
 if [ ! -f "$taskrc" ] || ! grep -Fxq "$include" "$taskrc"; then
     printf '\n%s\n' "$include" >> "$taskrc"
 fi
 
-printf 'Installed TaskLocale (%s). Use %s (%s).\n' "$lang" "$alias_name" "$alias_link"
+printf 'Installed TaskLocale (%s).\n' "$lang"
+for alias_name do
+    printf 'Use %s (%s).\n' "$alias_name" "$bin_dir/$alias_name"
+done
 
 remaining_path=${PATH:-}:
 while [ -n "$remaining_path" ]; do
@@ -134,4 +140,4 @@ while [ -n "$remaining_path" ]; do
         exit 0
     fi
 done
-printf 'Warning: %s is not on PATH. Add it or use %s directly.\n' "$bin_dir" "$alias_link" >&2
+printf 'Warning: %s is not on PATH. Add it or use a full command path above.\n' "$bin_dir" >&2

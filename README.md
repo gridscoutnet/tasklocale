@@ -56,8 +56,8 @@ example, the Spanish command below filters the next-task report by project.
 tasklocale proyecto:casa próximas
 ```
 
-The Russian example above can also be written as
-`tasklocale dobav srok:zavtra -- Купить хлеб`. The Latin spellings use `kh`
+The Russian pack installs both `задача` and `zadacha`. The example above can
+also be written as `zadacha dobav srok:zavtra -- Купить хлеб`. The Latin spellings use `kh`
 for `х`, `shch` for `щ`, and omit the soft and hard signs.
 
 Use `--` to pass description text verbatim. Use ISO 8601 durations such as
