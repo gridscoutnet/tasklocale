@@ -39,7 +39,7 @@ fi
 
 case $lang in
     eo) set -- tasko ;;
-    fr) set -- tâche ;;
+    fr) set -- tâche tache ;;
     it) set -- dafare ;;
     ru) set -- задача zadacha ;;
     es) set -- tarea ;;
