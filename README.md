@@ -12,6 +12,12 @@ and has been tested with versions up to 3.6.0.
 prompts, and status messages is outside TaskLocale's scope. Taskwarrior
 continues to display those messages in English.
 
+Taskwarrior removed its built-in translations because they were costly to
+maintain and had become outdated. The maintainers planned a gettext
+replacement, contingent on a volunteer implementing it.
+[Maintainer explanation](https://github.com/GothenburgBitFactory/taskwarrior/issues/1520#issuecomment-751909337) ·
+[Gettext plan](https://github.com/GothenburgBitFactory/taskwarrior/issues/1991#issuecomment-374005223)
+
 I include only languages that I’ve actively studied for at least a year.
 
 | Language | Pack | Example |
