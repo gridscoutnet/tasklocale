@@ -215,7 +215,8 @@ $ задача список
 
 ## Other messages
 
-TaskLocale translates some Taskwarrior messages offline. If translation
+TaskLocale uses offline machine translation at runtime for some Taskwarrior
+messages. If translation
 fails or takes more than two seconds, the original English remains.
 Command examples are preserved. Cached messages may contain
 personal information. Clear them by removing `~/.task/tasklocale/translations/`.
