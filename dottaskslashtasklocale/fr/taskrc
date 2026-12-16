@@ -52,6 +52,44 @@ alias.colonnes=columns
 alias.résumé=summary
 alias.resume=summary
 
+alias.liste=list
+alias.longue=long
+alias.courte=ls
+alias.minimale=minimal
+alias.enretard=overdue
+alias.récurrentes=recurring
+alias.recurrentes=recurring
+alias.étiquettes=tags
+alias.etiquettes=tags
+alias.statistiques=stats
+alias.feuilletemps=timesheet
+alias.commandes=commands
+alias.contexte=context
+alias.aide=help
+alias.nouveautés=news
+alias.nouveautes=news
+alias.diagnostic=diagnostics
+alias.exporte=export
+alias.importe=import
+alias.importe-v2=import-v2
+alias.calcule=calc
+alias.exécute=execute
+alias.emblème=logo
+alias.embleme=logo
+alias.attributs=udas
+alias.identifiantsuniques=uuids
+alias.historique=history
+alias.historique.quotidien=history.daily
+alias.historique.hebdomadaire=history.weekly
+alias.historique.mensuel=history.monthly
+alias.historique.annuel=history.annual
+alias.historiquegraphique=ghistory
+alias.historiquegraphique.quotidien=ghistory.daily
+alias.historiquegraphique.hebdomadaire=ghistory.weekly
+alias.historiquegraphique.mensuel=ghistory.monthly
+alias.historiquegraphique.annuel=ghistory.annual
+alias.bilan.annuel=burndown.annual
+
 nag=Vous avez des tâches plus urgentes.
 
 # Built-in report headings, based on the Taskwarrior 2.5.1 translation.

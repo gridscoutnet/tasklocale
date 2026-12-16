@@ -1,25 +1,17 @@
 # Language packs
 
-`locale` selects a pack. Each pack’s `taskrc` defines aliases and report labels, and `columns` maps localized input to Taskwarrior terms.
+The `locale` symlink selects the active pack. See the
+[main README](../README.md) for installation and usage.
 
-See the [main README](../README.md) for installation and usage.
+* `taskrc` defines command and report aliases and sets column headings
+  with `report.<name>.labels`. Keep labels in the same order as the columns.
+* `columns` maps localized field names and predefined values to Taskwarrior
+  terms. Give each accepted spelling its own row. Prefix status values with
+  `status:` on both sides and modifiers with a dot, as in `.antes` and
+  `.before`. The wrapper supplies the localized status field in the vocabulary.
+* `reports` maps English headings, labels, and reference descriptions to
+  localized text. Preserve project names, tags, filters, and command syntax.
 
-The tab-separated `reports` file maps English report labels to compact
-localized labels. The optional `messages` file supplies translations for
-specific recurring messages. Each `{}` matches a number or a protected
-text token. Preserve all slots in order. Other messages use the local model.
-Keep only corrections needed by the specific pack. Before removing a pattern,
-check uncached model output with the glossary enabled, varying the counts,
-IDs and protected values. A good result for one ID may not generalize.
-
-Each `glossary` row has three tab-separated fields. The first is a
-lowercase English cue word, the second a case-insensitive Python regular
-expression for the translated phrase, and the third its replacement.
-Rules run in order at word boundaries. Use capture groups to retain
-inflections and numbers. The cue `matches` has extra checks for a search
-result count. Test new rules against both intended and unrelated senses.
-
-A decimal point/comma substitution alone does not require a message
-correction. TaskLocale restores the source separator before applying
-the glossary and checks the result again before display. Test changes
-with signs, repeated values and trailing zeros such as `-0.50`.
+Data files other than `taskrc` are tab-separated. For recurring translation
+errors, use `messages` for whole lines (preserve each `{}` in order) or
+`glossary` for phrases (English cue word, translated regex, replacement).

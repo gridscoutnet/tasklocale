@@ -2,12 +2,13 @@
 set -eu
 
 usage() {
-    printf 'Usage: %s [--lang CODE] [--bin-dir DIR]\n' "${0##*/}"
+    printf 'Usage: %s [--lang CODE] [--bin-dir DIR] [--no-translation]\n' "${0##*/}"
     printf 'Languages: eo fr it ru es\n'
     printf 'Bin directory: any writable directory (default: ~/bin)\n'
 }
 
 unset lang bin_dir
+translation=yes
 while [ "$#" -gt 0 ]; do
     case $1 in
         --lang|—lang|--bin-dir)
@@ -23,6 +24,7 @@ while [ "$#" -gt 0 ]; do
             ;;
         --lang=*|—lang=*) lang=${1#*=} ;;
         --bin-dir=*) bin_dir=${1#*=} ;;
+        --no-translation) translation=no ;;
         --help|-h) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
@@ -75,6 +77,11 @@ source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 pack_dir=$HOME/.task/tasklocale
 locale_link=$pack_dir/locale
 wrapper=$bin_dir/tasklocale
+if [ -L "$wrapper" ] || { [ -e "$wrapper" ] &&
+    { [ ! -f "$wrapper" ] || ! grep -q '^# TaskLocale:' "$wrapper"; }; }; then
+    printf 'Command path already exists: %s\n' "$wrapper" >&2
+    exit 1
+fi
 
 if [ -n "${TASKRC:-}" ]; then
     taskrc=$TASKRC
@@ -101,23 +108,39 @@ for alias_name do
     fi
 done
 mkdir -p "$pack_dir/$lang" "$(dirname -- "$taskrc")"
-# Keep native dependencies isolated from the user's Python installation.
-runtime=$pack_dir/translator
-if [ ! -x "$runtime/bin/python" ]; then
-    if command -v uv >/dev/null 2>&1; then
-        uv venv --python 3.12 "$runtime"
-    else
-        python3 -m venv "$runtime"
+# A missing wheel or language model must not prevent core localization.
+setup_translation() {
+    runtime=$pack_dir/translator
+    if [ ! -x "$runtime/bin/python" ]; then
+        if command -v uv >/dev/null 2>&1; then
+            uv venv --python 3.12 "$runtime" || return 1
+        else
+            python3 -m venv "$runtime" || return 1
+        fi
     fi
-fi
-if ! "$runtime/bin/python" -c 'import ctranslate2, sentencepiece' 2>/dev/null; then
-    if command -v uv >/dev/null 2>&1; then
-        uv pip install --python "$runtime/bin/python" 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3'
-    else
-        "$runtime/bin/python" -m pip install 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3'
+    if ! "$runtime/bin/python" -c 'import ctranslate2, sentencepiece' 2>/dev/null; then
+        if command -v uv >/dev/null 2>&1; then
+            uv pip install --python "$runtime/bin/python" 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3' || return 1
+        else
+            "$runtime/bin/python" -m pip install 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3' || return 1
+        fi
     fi
+    python3 "$source_dir/install_model.py" "$pack_dir" "$lang" || return 1
+    "$runtime/bin/python" "$source_dir/translate.py" "$pack_dir/$lang" <<EOF >/dev/null
+["Test."]
+EOF
+}
+
+if [ "$translation" = yes ] && ! setup_translation; then
+    printf '%s\n' 'Warning: machine translation setup failed. Continuing with core localization.' >&2
+    translation=no
 fi
-python3 "$source_dir/install_model.py" "$pack_dir" "$lang"
+if [ "$translation" = no ]; then
+    touch "$pack_dir/translation-disabled"
+elif [ -f "$pack_dir/translation-disabled" ]; then
+    rm "$pack_dir/translation-disabled"
+fi
+
 cp "$source_dir/translate.py" "$pack_dir/translate.py"
 cp "$source_dir/dottaskslashtasklocale/taskrc" "$pack_dir/taskrc"
 cp "$source_dir/dottaskslashtasklocale/$lang/taskrc" "$source_dir/dottaskslashtasklocale/$lang/columns" "$pack_dir/$lang/"
@@ -142,6 +165,35 @@ for alias_name do
         ln -s tasklocale "$alias_link"
     fi
 done
+
+# Earlier versions recorded no manifest. Recognize only known command
+# symlinks pointing at our wrapper and never remove a replacement file.
+remove_old_links() {
+    old_dir=$1
+    shift
+    for name in tasko tâche tache dafare задача zadacha tarea; do
+        link=$old_dir/$name
+        [ -L "$link" ] || continue
+        case $(readlink "$link") in
+            tasklocale|"$old_dir/tasklocale") ;;
+            *) continue ;;
+        esac
+        keep=no
+        for active do
+            if [ "$name" = "$active" ]; then keep=yes; fi
+        done
+        if [ "$keep" = no ]; then rm "$link"; fi
+    done
+}
+remove_old_links "$bin_dir" "$@"
+if [ -f "$pack_dir/bin-dir" ]; then
+    previous=$(cat "$pack_dir/bin-dir")
+    if [ "$previous" != "$bin_dir" ] && [ -f "$previous/tasklocale" ] &&
+       grep -q '^# TaskLocale:' "$previous/tasklocale"; then
+        remove_old_links "$previous"
+    fi
+fi
+printf '%s\n' "$bin_dir" > "$pack_dir/bin-dir"
 
 include='include ~/.task/tasklocale/taskrc'
 if [ ! -f "$taskrc" ] || ! grep -Fxq "$include" "$taskrc"; then

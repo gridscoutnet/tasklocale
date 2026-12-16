@@ -50,6 +50,42 @@ alias.koloroj=colors
 alias.kolumnoj=columns
 alias.resumo=summary
 
+alias.listo=list
+alias.longa=long
+alias.mallonga=ls
+alias.minimuma=minimal
+alias.malfruaj=overdue
+alias.reokazaj=recurring
+alias.etikedoj=tags
+alias.statistiko=stats
+alias.laborfolio=timesheet
+alias.komandoj=commands
+alias.kunteksto=context
+alias.helpo=help
+alias.novaĵoj=news
+alias.novajxoj=news
+alias.diagnozo=diagnostics
+alias.eksportu=export
+alias.importu=import
+alias.importu-v2=import-v2
+alias.forpurigu=purge
+alias.kalkulu=calc
+alias.rulu=execute
+alias.emblemo=logo
+alias.atributoj=udas
+alias.unikajidentigiloj=uuids
+alias.historio=history
+alias.historio.taga=history.daily
+alias.historio.semajna=history.weekly
+alias.historio.monata=history.monthly
+alias.historio.jara=history.annual
+alias.grafikhistorio=ghistory
+alias.grafikhistorio.taga=ghistory.daily
+alias.grafikhistorio.semajna=ghistory.weekly
+alias.grafikhistorio.monata=ghistory.monthly
+alias.grafikhistorio.jara=ghistory.annual
+alias.brulo.jara=burndown.annual
+
 # aliaj agordoj
 nag=Vi havas pliurĝajn taskojn.
 # Se la uzo de Esperanta simbolo anstataŭ asterisko amuzas vin, malkomentu la sekvantan agordon.

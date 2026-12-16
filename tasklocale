@@ -23,6 +23,31 @@ def read_dictionary():
         return dict(line.rstrip("\n").split("\t") for line in source)
 
 
+def pack_aliases():
+    with (CONFIG / "locale" / "taskrc").open(encoding="utf-8") as source:
+        for line in source:
+            if line.startswith("alias."):
+                key, _, value = line.strip()[6:].partition("=")
+                yield key, value
+
+
+def input_terms(dictionary):
+    status = next((key for key, value in dictionary.items() if value == "status"), "status")
+    for name, value in dictionary.items():
+        if name.startswith("status:"):
+            name = status + name[len("status"):]
+        yield name, value
+
+
+def vocabulary():
+    # Generate both columns from the active pack, including alternate spellings.
+    entries = [(name, value.split()[-1]) for name, value in pack_aliases()]
+    entries.extend(input_terms(read_dictionary()))
+    width = max(len(name) for name, _ in entries)
+    for name, target in sorted(entries):
+        print(f"{name:<{width}}  {target}")
+
+
 def task_lines(command):
     return subprocess.check_output(["task", command], encoding="utf-8").splitlines()
 
@@ -41,19 +66,41 @@ def complete(command):
 
     dictionary = read_dictionary()
     columns = set(task_lines("_columns"))
-    for name in sorted(columns.difference(dictionary.values()).union(dictionary)):
+    terms = {name for name, _ in input_terms(dictionary)}
+    if command == "_zshattributes":
+        # The colon separates a completion from its description.
+        terms = {name for name in terms if ":" not in name}
+    for name in sorted(columns.difference(dictionary.values()).union(terms)):
         print(f"{name}:{name}" if command == "_zshattributes" else name)
 
 
+# A parenthesized filter may occupy one shell argument or several.
+# Keep quoted spans together so field-like text inside them stays literal.
+FILTER_TOKEN = re.compile(r"""(?:[^\s()'"\\]|\\.|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')+""")
+
+
 def translate_argument(argument, dictionary):
+    if argument.startswith("("):
+        return FILTER_TOKEN.sub(lambda token: translate_field(token.group(), dictionary), argument)
+    bare = argument.rstrip(")")
+    return translate_field(bare, dictionary) + argument[len(bare):]
+
+
+def translate_field(argument, dictionary):
     match = FIELD.match(argument)
     if match is None or match["field"] == "rc":
         return argument
 
     field = dictionary.get(match["field"], match["field"])
     modifier = match["modifier"] or ""
+    modifier = dictionary.get(modifier, modifier)
     value = argument[match.end():]
-    if field in DATE_FIELDS and modifier not in LITERAL_DATE_MODIFIERS and "~" not in match["operator"]:
+    literal = modifier in LITERAL_DATE_MODIFIERS or "~" in match["operator"]
+    if field == "status" and not literal:
+        key = "status:" + value
+        if key in dictionary:
+            value = dictionary[key].split(":", 1)[1]
+    if field in DATE_FIELDS and not literal:
         def translate_date_word(word):
             original = word.group()
             translated = dictionary.get(original, original)
@@ -63,20 +110,19 @@ def translate_argument(argument, dictionary):
     return f'{field}{modifier}{match["operator"]}{value}'
 
 
-# Only intercept stdout for known actions. Report data stays on its original stream.
-ACTIONS = set("add append prepend annotate denotate delete done duplicate log modify start stop synchronize undo help news".split())
+# Keep machine-readable and unknown commands on their original stdout.
+ACTIONS = set("add append prepend annotate denotate delete done duplicate log modify start stop synchronize undo news edit import import-v2 purge config".split())
+
+
+TABLES = set("projects tags stats timesheet calendar reports commands columns help show diagnostics version colors context udas".split())
+TASK_REPORTS = set("active all blocked blocking completed list long ls minimal newest next oldest overdue ready recurring unblocked waiting".split())
 
 
 def stdout_mode(arguments):
-    aliases = {}
-    with (CONFIG / "locale" / "taskrc").open(encoding="utf-8") as source:
-        for line in source:
-            if line.startswith("alias."):
-                key, _, value = line.strip()[6:].partition("=")
-                aliases[key] = value
+    aliases = dict(pack_aliases())
     identifier = False
     for arg in arguments:
-        if FIELD.match(arg) or arg.startswith(("+", "-")) and arg != "--":
+        if FIELD.match(arg.lstrip("(")) or arg.startswith(("+", "-")) and arg != "--":
             continue
         if re.fullmatch(r"[0-9,-]+|[a-fA-F0-9-]{8,36}", arg):
             identifier = True
@@ -85,16 +131,22 @@ def stdout_mode(arguments):
         # Some pack aliases include rc overrides before the report name.
         if command.startswith("rc."):
             command = command.split()[-1]
+        if command in TASK_REPORTS:
+            return "footer"
+        if command == "context" and any(x in arguments for x in ("define", "delete", "modify")):
+            return "action"
+        if command in TABLES:
+            return command
         if command == "summary":
             return "summary"
-        if re.fullmatch(r"g?history(?:\.(monthly|annual))?", command):
+        if re.fullmatch(r"g?history(?:\.(daily|weekly|monthly|annual))?", command):
             return "history"
         if re.fullmatch(r"burndown(?:\.(daily|weekly|monthly|annual))?", command):
             return "burndown"
         if command in ("info", "information"):
             return "info"
         return "action" if command in ACTIONS else None
-    return "info" if identifier else None
+    return "info" if identifier else "footer"
 
 
 COLOR = re.compile(r"\033\[[0-9;]*m")
@@ -102,10 +154,46 @@ TRANSLATION_TIMEOUT = 2
 # Keep spelling, signs, precision and multiplicity. Word order may change.
 NUMBER = re.compile(r"[+−-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)(?:[eE][+-]?\d+)?")
 PRIVATE = re.compile(
+    r"\033\[[0-9;]*m[^\033]*\033\[(?:0)?m|"
     r"""(?<!\w)'.*?'(?!\w)|".*?"|`.*?`|"""
+    r"""(?<!\w)[+-][^\W\d][\w.-]*|\b(?:project|proj|tags?):[^\s]+|"""
+    r"""<[^<>]+>|https?://[^\s]+|(?:[\w.+-]+@[\w.-]+\.\w+)|"""
+    r"""(?:[~.\w:-]*/|[A-Za-z]:\\)[^\s]+|(?:rc[.:]|\.taskrc)\S*|"""
+    r"""(?<!\w)--[\w.-]*|\b(?:TASKRC|TASKDATA|Taskwarrior|JSON|UUID|DOM|UDAs?)\b|"""
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     r"|\b(?=[a-fA-F0-9]*[a-fA-F])[0-9a-fA-F]{8,32}\b"
 )
+
+
+# When there is no reliable end delimiter, keep the whole line rather
+# than letting the model reorder operators, flags or command arguments.
+COMMAND = re.compile(
+    r"^(?:[$#%>] |[\w.-]+@[^ ]+[$#] |(?:\./|~/|/)[^ ]+\s|"
+    r"(?:[A-Z_][A-Z_0-9]*=\S+\s+)*(?:task|tasklocale|tasko|t[aâ]che|dafare|"
+    r"tarea|задача|zadacha|man|sh|bash|zsh|env|sudo|git|curl|python3?|pip3?|uv)(?:\s|$))"
+)
+FILTER = re.compile(
+    r"(?<!\w)(?:[+-][^\W\d][\w.-]*|--[\w-]+|"
+    r"[^\W\d][\w.-]*(?::(?!//)(?=\S)|[=!<>~]=?(?=\S))|"
+    r"(?:[\w.]+)\s+(?:[<>!=]=?|!==|~|!~)\s+\S|"
+    r"/[^/\n]+/[ig]*(?=\s|$)|(?:and|or|xor)\s+\()"
+)
+LITERAL_LABEL = re.compile(
+    r"^(?:(?:active|current|read|write|context|default|effective|additional) +)*"
+    r"(?:filters?|command(?: line)?|example|syntax|usage|configuration override)"
+    r"(?:\s*[:=]|\s+is\b|\s+rc\.)", re.I
+)
+
+
+def literal_line(text):
+    if COMMAND.match(text) or LITERAL_LABEL.match(text):
+        return True
+    # Delimited values are masked by template(). Check the surrounding
+    # text for unquoted syntax, including compound filters in diagnostics.
+    outside = re.sub(r"""(?<!\w)'[^']*'(?!\w)|"[^"]*"|`[^`]*`""", " ", text)
+    return bool(FILTER.search(outside) or re.search(
+        r"(?:\s(?:\|\|?|&&|>>?)\s|(?:\b(?:run|running|type|execute|try|use):?|:)\s+"
+        r"(?:task(?:locale|o)?|t[aâ]che|dafare|tarea|задача|zadacha|man)\s)", outside, re.I))
 
 
 def tokens(text):
@@ -131,10 +219,12 @@ def checked_translation(source, text):
 
 def template(line):
     plain = COLOR.sub("", line).strip()
-    if (not plain or plain not in line or not plain.isprintable()
-            or plain.startswith(("TASKRC ", "TASKDATA ", "Configuration override "))
-            or any(c in plain for c in "/@\\") or plain.endswith(("?", ":"))):
+    if not plain or not plain.isprintable() or plain.endswith("?") or literal_line(plain):
         return None
+    # Leave outer color alone. Treat a separately styled value within a
+    # diagnostic as one literal, including its opening and closing codes.
+    if plain not in line:
+        plain = line.strip()
     start = line.index(plain)
     values = {}
     # Avoid collisions even with numbers in quoted text or UUIDs.
@@ -155,8 +245,8 @@ def template(line):
         key = PRIVATE.sub(mask, plain)
     except StopIteration:
         return None
-    if (not re.search("[a-zA-Z]", key) or re.search(r"""(?<!\w)'|['"](?!\w)|["`]""", key)
-            or len(key.encode()) > 500 or not values.keys() <= set(tokens(key))):
+    if (not key.isprintable() or not re.search("[a-zA-Z]", key) or re.search(r"""(?<!\w)'|['"](?!\w)|["`]""", key)
+            or not values.keys() <= set(tokens(key))):
         return None
 
     def restore(result):
@@ -219,7 +309,8 @@ def apply_glossary(source, text, rules):
 
 class Translator:
     def __init__(self, language, arguments=()):
-        self.inputs = [arg for arg in arguments if len(arg) > 2 and not NUMBER.fullmatch(arg) and arg not in ACTIONS]
+        self.inputs = [arg for arg in arguments if len(arg) > 2 and not NUMBER.fullmatch(arg)
+                       and arg not in ACTIONS and arg not in TABLES]
         self.language = language
         self.cache = CONFIG / "translations" / "ct2-v3" / language
         self.glossary = read_glossary(CONFIG / language / "glossary")
@@ -229,6 +320,7 @@ class Translator:
                 self.messages = dict(line.rstrip("\n").split("\t") for line in source)
         except OSError:
             pass
+        self.enabled = not (CONFIG / "translation-disabled").exists()
         self.deadline = None
         self.failed = False
 
@@ -289,6 +381,8 @@ class Translator:
                 if localized is not None:
                     output[index] = restore(localized)
                 continue
+            if not self.enabled:
+                continue
             if any(arg in key for arg in self.inputs):
                 flush()
                 continue
@@ -300,8 +394,6 @@ class Translator:
                     continue
             except (OSError, UnicodeError):
                 pass
-            if key not in pending and len("\n".join([*pending, key]).encode()) > 500:
-                flush()
             pending.setdefault(key, []).append((index, restore))
         flush()
         return output
@@ -321,6 +413,7 @@ INFO_LABELS = {
 def information(lines, translator):
     # Work in visible column offsets. Only edit the original spans, keeping
     # the terminal's styling, value cells, dates and arithmetic intact.
+    words = read_labels(translator.language)
     labels = dict(zip(INFO_LABELS["en"], INFO_LABELS[translator.language]))
     for word, field in read_dictionary().items():
         labels.setdefault(field, word)
@@ -333,6 +426,8 @@ def information(lines, translator):
     requests = []
 
     def label(name):
+        if re.match(r"(?i)^(project|tags?)[. :]", name):
+            return name
         if name.startswith("UDA "):
             field, dot, value = name[4:].partition(".")
             return "UDA " + labels.get(field, field) + dot + value
@@ -372,6 +467,11 @@ def information(lines, translator):
                 edits.append((i, 0, "-" * (width - 1), "-" * (width - 1), "fields"))
         elif section == "fields":
             name = text[:width].rstrip()
+            value = text[width:].strip()
+            # Project, Tags and Virtual tags are literal values, including
+            # continuation rows. Only the Status field has a localized value.
+            if name == "Status" and value.upper() in ("PENDING", "COMPLETED", "DELETED", "RECURRING", "WAITING", "ITERATIVE"):
+                edits.append((i, width, value, words[value.upper()].capitalize(), None))
             if name and not text.startswith(" ") and text[width-1:width] == " ":
                 field(i, label(name))
             elif not name and len(text) >= width:
@@ -384,6 +484,8 @@ def information(lines, translator):
             message = text[width:].rstrip()
             # A wrapped entry can contain arbitrary unquoted continuation
             # lines. Only translate complete messages with balanced quotes.
+            if re.match(r"^(Project|Tags?) ", message) and "'" not in message:
+                continue
             if message.endswith(".") and message.count("'") % 2 == 0:
                 requests.append(message)
                 edits.append((i, width, message, None, None))
@@ -396,7 +498,7 @@ def information(lines, translator):
         if group == "fields":
             growth[group] = max(growth[group], len(new) - len(old))
     # Right-to-left edits keep the original offsets valid.
-    for i, pos, old, new, group in reversed(resolved):
+    for i, pos, old, new, group in sorted(resolved, key=lambda edit: edit[:2], reverse=True):
         if group in growth:
             new = new.ljust(len(old) + growth[group], "-" if old.startswith("---") else " ")
         raw = output[i]
@@ -428,15 +530,24 @@ def information(lines, translator):
     return output
 
 
+def read_labels(language):
+    folder = CONFIG / language
+    if not folder.is_dir():
+        folder = CONFIG / "locale"
+    with (folder / "reports").open(encoding="utf-8") as source:
+        words = dict(line.rstrip("\n").split("\t") for line in source)
+    words.update(zip(INFO_LABELS["en"][:4], INFO_LABELS[language][:4]))
+    return words
+
+
 def report_lines(lines, mode, language):
     # Translate labels only in known positions. Never run a replacement
     # across arbitrary rows (a project could itself be called "December").
-    with (CONFIG / language / "reports").open(encoding="utf-8") as source:
-        words = dict(line.rstrip("\n").split("\t") for line in source)
+    words = read_labels(language)
     names = "January February March April May June July August September October November December"
     months = {name: words[name] for name in names.split()}
     short = {name[:3]: value for name, value in months.items()}
-    history = ("Year", "Month", "Number Added/Completed/Deleted", "Added", "Completed", "Deleted", "Net")
+    history = ("Year", "Month", "Day", "Number Added/Completed/Deleted", "Added", "Completed", "Deleted", "Net")
     summary = ("Project", "Remaining", "Avg age", "Complete")
 
     def cells(raw, names):
@@ -451,8 +562,6 @@ def report_lines(lines, mode, language):
         if mode == "summary":
             if re.fullmatch(r"Project +Remaining +Avg age +Complete +0% +100%", text):
                 return cells(raw, summary)
-            if re.match(r"^\(none\) +\d+ +", text):
-                return cells(raw, ["(none)"])
             count = re.fullmatch(r"(\d+) projects?", text)
             if count:
                 n = int(count[1])
@@ -500,6 +609,290 @@ def report_lines(lines, mode, language):
     return [render(line) for line in lines]
 
 
+def structured_output(lines, mode, translator):
+    """Only localize known cells. Never pass an entire report to the model."""
+    words = read_labels(translator.language)
+    output = list(lines)
+    plain = [COLOR.sub("", line) for line in lines]
+    nonempty = [i for i, line in enumerate(plain) if line.strip()]
+    if not nonempty:
+        return output
+    first, last = nonempty[0], nonempty[-1]
+    requests = []
+    positions = []
+
+    def phrase(index, original):
+        if original in words:
+            output[index] = output[index].replace(original, words[original], 1)
+        elif original and original in output[index]:
+            requests.append(original)
+            positions.append(index)
+
+    def cells(index, labels):
+        # Work from the right so replacing "Usage Count" doesn't affect
+        # another header. Keep spare padding inside styled table cells.
+        for name in reversed(labels):
+            if name in words:
+                def fit(match):
+                    pad = len(match[0])
+                    if match[0].endswith(" ") and match.end() < len(output[index]) and output[index][match.end()] != "\033":
+                        return words[name].ljust(pad - 1) + " "
+                    return words[name].ljust(pad)
+                output[index] = re.sub(re.escape(name) + r" *", fit, output[index], count=1)
+
+    def noun(match):
+        digits, term = match.groups()
+        n = int(digits)
+        stem = term.rstrip("s")
+        if translator.language == "ru" and not 11 <= n % 100 <= 14:
+            if n % 10 in (2, 3, 4):
+                return digits + " " + {"task": "задачи", "tag": "метки",
+                                        "project": "проекта", "report": "отчёта"}[stem]
+            n %= 10
+        return digits + " " + words[stem if n == 1 else stem + "s"]
+
+    foot = plain[last].strip()
+    if re.fullmatch(r"\d+ (?:tasks?|projects?|tags?|reports?)(?: \(\d+ tasks?\)|, \d+ shown)?", foot):
+        if foot.endswith(" shown"):
+            output[last] = output[last].replace("shown", words["shown_one" if foot.endswith(", 1 shown") else "shown"])
+        output[last] = re.sub(r"(\d+) (tasks?|projects?|tags?|reports?)\b", noun, output[last])
+    if mode == "footer":
+        return output
+
+    header = plain[first]
+    headers = {
+        "projects": ("Project", "Tasks"), "tags": ("Tag", "Count"),
+        "timesheet": ("Wk", "Date", "Day", "Action", "Project", "Due", "Task"),
+        "context": ("Name", "Type", "Definition", "Active"),
+        "udas": ("Name", "Type", "Label", "Allowed Values", "Default", "Usage Count"),
+        "columns": ("Columns", "Type", "Modifiable", "Supported Formats", "Example"),
+        "show": ("Config Variable", "Value"),
+        "reports": ("Report", "Description"),
+        "commands": ("Command", "Category", "Recur", "Context", "Filter", "Mods", "Misc", "Description"),
+    }
+    if mode in headers and header.startswith(headers[mode][0] + " "):
+        cells(first, headers[mode])
+    days = {}
+    for key in ("Su Mo Tu We Th Fr Sa", "Sun Mon Tue Wed Thu Fri Sat"):
+        days.update(zip(key.split(), words[key].split()))
+    months = dict(zip("January February March April May June July August September October November December".split(),
+                      words["Months"].split()))
+    if mode in ("reports", "commands", "help"):
+        return reference_table(output, plain, mode, words, translator)
+
+    for i in nonempty:
+        line = plain[i]
+        text = line.strip()
+        if mode == "calendar":
+            if text.startswith("Legend:"):
+                mapping = {key: words[key.upper()].lower() if key.upper() in words else words[key]
+                           for key in ("Legend", "today", "weekend", "due", "due-today",
+                                       "overdue", "scheduled", "weeknumber")}
+            elif all(x in days for x in text.split()):
+                mapping = days
+            elif re.fullmatch(r"(?:[A-Za-z]+ +\d{4} *)+", text):
+                mapping = months
+            else:
+                continue
+            for token in reversed(list(re.finditer(r"[A-Za-z-]+", line))):
+                if token[0] in mapping:
+                    output[i] = replace_visible(output[i], token.start(), token[0], mapping[token[0]])
+        elif mode == "timesheet":
+            if re.fullmatch(r"\d+ completed, \d+ started\.", text):
+                output[i] = re.sub(r"completed|started", lambda m: words[m[0]], output[i])
+            elif "Action" in header and i != first:
+                for name in ("Day", "Action"):
+                    pos = header.index(name)
+                    token = line[pos:].split(" ", 1)[0]
+                    if token in days or token in ("Started", "Completed", "Stopped"):
+                        translated = days.get(token, words.get(token.upper(), token).capitalize())
+                        output[i] = replace_visible(output[i], pos, token, translated.ljust(len(token)))
+        elif mode == "stats":
+            name = re.split(r" {2,}", text)[0]
+            label = words.get(name.upper(), words.get(name))
+            if label:
+                if name.upper() in words:
+                    label = label.capitalize()
+                output[i] = re.sub(re.escape(name) + " *", lambda m: label.ljust(len(m[0])), output[i], count=1)
+                if name == "Category":
+                    cells(i, ["Data"])
+                if name == "Average desc length":
+                    cells(i, ["characters"])
+        elif mode == "columns":
+            if i != first and line.startswith("* "):
+                phrase(i, text[2:])
+            elif i != first and "Modifiable" in header:
+                for value in ("Modifiable", "Read Only"):
+                    if line.startswith(value, header.index("Modifiable")):
+                        cells(i, [value])
+        elif mode == "context":
+            if text.startswith(("Context '", "Context unset.", "Use 'task ", "No contexts")):
+                phrase(i, text)
+            elif i != first and header.startswith("Name ") and "Definition" in header:
+                for field, options in (("Active", ("yes", "no")), ("Type", ("read", "write"))):
+                    if field not in header:
+                        continue
+                    pos = header.index(field)
+                    token = line[pos:].split(" ", 1)[0]
+                    if token in options:
+                        output[i] = replace_visible(output[i], pos, token, words[token])
+        elif mode == "show":
+            if line.startswith("  Default value "):
+                cells(i, ["Default value"])
+            elif text.startswith("Some of your .taskrc"):
+                phrase(i, text)
+        elif mode == "diagnostics":
+            label, sep, value = text.partition(":")
+            if label in words:
+                output[i] = output[i].replace(label, words[label], 1)
+            if sep and value.strip() in ("Enabled", "Disabled"):
+                output[i] = output[i].replace(value.strip(), words[value.strip()], 1)
+            elif label == "Broken ref":
+                phrase(i, value.strip())
+        elif mode == "colors":
+            if text in ("Basic colors", "Effects"):
+                cells(i, [text])
+            elif text.startswith(("Color cube ", "Gray ramp ")):
+                cells(i, ["Color cube", "Gray ramp", "also"])
+            elif text.startswith("Try running "):
+                cells(i, ["Try running"])
+            elif text.startswith("Color ") and "Definition" in text:
+                cells(i, ["Color", "Definition"])
+            elif text.startswith(("Here are", "Color is", "You can", "The following", "Use ")):
+                phrase(i, text)
+        elif mode == "version":
+            if " built for " in line:
+                cells(i, ["built for"])
+            elif text.startswith(("Taskwarrior may", "Documentation for")):
+                end = i + 1
+                while end < len(lines) and plain[end].strip():
+                    end += 1
+                message = " ".join(part.strip() for part in plain[i:end])
+                output[i] = message
+                for part in range(i+1, end):
+                    output[part] = ""
+                phrase(i, message)
+        elif mode == "udas" and re.fullmatch(r"\d+ UDAs? defined", text):
+            phrase(i, text)
+    for i, src, dst in zip(positions, requests, translator.translate(requests)):
+        output[i] = output[i].replace(src, dst, 1)
+    return output
+
+
+def replace_visible(raw, pos, old, new):
+    for esc in COLOR.finditer(raw):
+        if esc.start() > pos:
+            break
+        pos += len(esc[0])
+    if raw.startswith(old, pos):
+        return raw[:pos] + new + raw[pos+len(old):]
+    return raw
+
+
+def reference_table(output, plain, mode, words, translator):
+    """Rejoin wrapped descriptions without feeding the syntax column to the model."""
+    import textwrap
+    top = next(i for i, line in enumerate(plain) if line.strip())
+    help_page = mode == "help"
+    start = plain[top].find("Runs ") if help_page else plain[top].find("Description")
+    if start < 1:
+        return output
+    groups = []
+    prose = aliases = modifiers = False
+    for i in range(top if help_page else top+1, len(plain)):
+        line = plain[i]
+        if not line.strip():
+            if modifiers and i > 0 and "Meaning" not in plain[i-1]:
+                modifiers = False
+            continue
+        if help_page and i > top and not line.startswith(" "):
+            prose = True
+        if prose:
+            # Leave shell examples, expressions, and the left-hand columns
+            # of the attribute and modifier tables byte-for-byte intact.
+            if COMMAND.match(line.strip()):
+                if line.startswith("  task ") and "  <- " in line:
+                    pos = line.index("  <- ") + 5
+                    groups.append(([i], pos, line[pos:].strip()))
+                continue
+            if line.startswith(("  +tag ", "  -tag ", "  and  or  xor ", "  <  <= ", "  (  ) ")):
+                for term in ("Logical operators", "Relational operators", "Precedence",
+                             "The + means add the tag", "The - means remove the tag"):
+                    if line.endswith(term):
+                        output[i] = output[i].replace(term, words[term])
+                continue
+            if not line.startswith(" "):
+                groups.append(([i], 0, line.strip()))
+            elif re.match(r"^  [a-z]+: +", line) and not literal_line(line.strip()):
+                pos = line.index(" ", 2)
+                pos += len(line[pos:]) - len(line[pos:].lstrip())
+                groups.append(([i], pos, line[pos:]))
+            elif line.startswith("  Modifiers "):
+                modifiers = True
+                for term in ("Modifiers", "Example", "Equivalent", "Meaning"):
+                    output[i] = output[i].replace(term, words[term], 1)
+            elif modifiers and len(line) > 60 and line[58:60] == "  " and not line.strip().startswith("-"):
+                groups.append(([i], 60, line[60:].strip()))
+            continue
+        if mode == "reports" and re.fullmatch(r"\d+ reports?", line.strip()):
+            continue
+        left, right = line[:start], line[start:].strip()
+        if help_page and right.startswith("Aliased to "):
+            aliases = True
+            output[i] = replace_visible(output[i], start, "Aliased to", words["Aliased to"])
+        if aliases:
+            # Alias definitions may continue on subsequent display rows.
+            continue
+        if not right:
+            continue
+        if groups and (not left.strip() or (help_page and not left.lstrip().startswith(("task ", "Usage:")))):
+            indices, pos, previous = groups[-1]
+            groups[-1] = (indices + [i], pos, previous + " " + right)
+        else:
+            groups.append(([i], start, right))
+    if help_page:
+        output[top] = output[top].replace("Usage:", words["Usage"] + ":", 1)
+    # Pack entries handle stable task vocabulary and expensive reference
+    # tables. Only unknown descriptions need the local model.
+    pending = iter(translator.translate([src for _, _, src in groups if src not in words]))
+    translations = [words[src] if src in words else next(pending) for _, _, src in groups]
+    column_width = max(24, max(map(len, plain), default=0) - start)
+    if help_page:
+        column_width = max(28, max((len(line) for line in plain if line.startswith("       task ")), default=80) - start)
+    for (indices, pos, src), dst in reversed(list(zip(groups, translations))):
+        if src == dst:
+            continue
+        width = column_width if pos == start else max(35, 100-pos)
+        # Do not let textwrap split a quoted command or collapse its spaces.
+        if re.search(r"""['"`][^'"`]*\s[^'"`]*['"`]""", dst):
+            pieces = [dst]
+        else:
+            pieces = textwrap.wrap(dst, width, break_long_words=False, break_on_hyphens=False)
+        for j, i in enumerate(indices):
+            old = plain[i][pos:].rstrip()
+            part = pieces[j] if j < len(pieces) else ""
+            if i == top and help_page:
+                offset = pos + len(words["Usage"]) - len("Usage")
+            else:
+                offset = pos
+            if not part and not plain[i][:pos].strip():
+                output[i] = None
+            else:
+                output[i] = replace_visible(output[i], offset, old, part)
+        if len(pieces) > len(indices):
+            output[indices[-1]+1:indices[-1]+1] = [" " * pos + p for p in pieces[len(indices):]]
+    if mode == "commands":
+        col = plain[top].index("Category") if "Category" in plain[top] else None
+        if col is not None:
+            for i, raw in enumerate(output):
+                if i == top or raw is None:
+                    continue
+                token = COLOR.sub("", raw)[col:].split(" ", 1)[0]
+                if token in ("internal", "operation", "config", "context", "graphs", "report", "metadata", "migration", "misc"):
+                    output[i] = replace_visible(raw, col, token, words[token].ljust(len(token)))
+    return [line for line in output if line is not None]
+
+
 def run_with_translation(arguments, translator, translate_stdout):
     import errno
     import os
@@ -538,18 +931,34 @@ def run_with_translation(arguments, translator, translate_stdout):
                         if error.errno != errno.EIO:
                             raise
                         chunk = b""
-                    if translate_stdout in ("info", "summary", "history", "burndown") and key.data is sys.stdout.buffer:
+                    if translate_stdout and translate_stdout != "action" and key.data is sys.stdout.buffer:
                         if chunk:
                             report.extend(chunk)
+                            # A confirmation can precede any report, e.g. when
+                            # Taskwarrior offers to create a configuration file.
+                            if report.rstrip().endswith((b"?", b"(yes/no)", b"(y/n)")):
+                                key.data.write(report)
+                                key.data.flush()
+                                report.clear()
+                            elif translate_stdout == "footer":
+                                # Stream rows immediately, retaining only a
+                                # possible final count and its trailing blanks.
+                                last_break = report.rstrip().rfind(b"\n")
+                                if last_break >= 0:
+                                    key.data.write(report[:last_break+1])
+                                    key.data.flush()
+                                    del report[:last_break+1]
                             continue
                         lines = report.decode("utf-8", "surrogateescape").split("\n")
-                        if translate_stdout == "info":
-                            rendered = information(lines, translator)
-                        else:
-                            try:
+                        try:
+                            if translate_stdout == "info":
+                                rendered = information(lines, translator)
+                            elif translate_stdout in ("history", "summary", "burndown"):
                                 rendered = report_lines(lines, translate_stdout, translator.language)
-                            except OSError:
-                                rendered = lines
+                            else:
+                                rendered = structured_output(lines, translate_stdout, translator)
+                        except (OSError, KeyError, UnicodeError):
+                            rendered = lines
                         key.data.write("\n".join(rendered).encode("utf-8", "surrogateescape"))
                         key.data.flush()
                     if not chunk:
@@ -574,6 +983,10 @@ def main(arguments):
     if not (CONFIG / "taskrc").is_file():
         sys.exit(f"TaskLocale configuration is missing at {CONFIG / 'taskrc'}. See the installation instructions.")
 
+    if arguments == ["--vocabulary"]:
+        vocabulary()
+        return 0
+
     if len(arguments) == 1 and arguments[0] in COMPLETION_COMMANDS:
         complete(arguments[0])
         return 0
@@ -582,7 +995,7 @@ def main(arguments):
     for index, argument in enumerate(arguments):
         if argument == "--":
             break
-        if FIELD.match(argument):
+        if FIELD.match(argument) or argument.startswith("("):
             if dictionary is None:
                 dictionary = read_dictionary()
             arguments[index] = translate_argument(argument, dictionary)

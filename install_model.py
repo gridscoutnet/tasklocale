@@ -31,14 +31,21 @@ def install(root, lang):
                 checksum.update(chunk)
         if checksum.hexdigest() != digest:
             sys.exit("Unexpected translation model checksum")
+        # Finish extraction before publishing any files used to detect an install.
+        staged = Path(tmp) / "pack"
+        staged.mkdir()
         with zipfile.ZipFile(archive) as package:
             for entry in package.namelist():
                 name = entry.partition("/")[2]
                 if not entry.endswith("/") and (name == "sentencepiece.model" or name.startswith("model/")):
-                    path = dest / name
+                    path = staged / name
                     path.parent.mkdir(exist_ok=True)
                     with package.open(entry) as source, path.open("wb") as target:
                         shutil.copyfileobj(source, target)
+        (dest / "model").mkdir(exist_ok=True)
+        for path in (staged / "model").iterdir():
+            path.replace(dest / "model" / path.name)
+        (staged / "sentencepiece.model").replace(dest / "sentencepiece.model")
 
 
 if __name__ == "__main__":

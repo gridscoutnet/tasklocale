@@ -57,7 +57,7 @@ class TranslationTests(unittest.TestCase):
         action = Mock(return_value=0)
         self.module["main"].__globals__["run_with_translation"] = action
         with patch("sys.stdout.isatty", return_value=True), patch("sys.stderr.isatty", return_value=False), patch("subprocess.run"):
-            for args in ([], ["list", "add"], ["export"], ["next"], ["_aliases"], ["+work"]):
+            for args in (["export"], ["_aliases"], ["count"], ["_get"], ["execute"]):
                 self.module["main"](args)
             action.assert_not_called()
             self.module["main"](["ajoute", "private"])
@@ -94,7 +94,7 @@ class TranslationTests(unittest.TestCase):
         with os.fdopen(slave, "w") as terminal, tempfile.TemporaryFile() as report, \
                 patch("sys.stderr", terminal), patch("sys.stdout.isatty", return_value=True), \
                 patch("subprocess.Popen", side_effect=fake_task):
-            for command in ([], ["list"], ["prochaines"], ["custom"]):
+            for command in (["export"], ["count"], ["ids"], ["custom"]):
                 self.assertEqual(self.module["main"](command), 7)
             report.seek(0)
             self.assertEqual(report.read(), b"Private report\n" * 4)
@@ -161,7 +161,7 @@ class TranslationTests(unittest.TestCase):
             mode = self.module["stdout_mode"]
             for args in (["1"], ["1", alias], ["info"], ["1", "information"]):
                 self.assertEqual(mode(args), "info")
-            self.assertIsNone(mode(["1", "list"]))
+            self.assertEqual(mode(["1", "list"]), "footer")
             self.assertEqual(mode(["1", "done"]), "action")
             link.unlink()
 
@@ -303,3 +303,137 @@ class TranslationTests(unittest.TestCase):
         source = ["From 2.50 to 2.50 for 'amount 0,2'.", "Value 2.50, again 2.50."]
         self.api.side_effect = lambda *args: ["Pour 999 de 2,50 à 2.50.", "Valeur 2,50."]
         self.assertEqual(self.translate(source), ["Pour 'amount 0,2' de 2.50 à 2.50.", source[1]])
+
+    def test_literal_tags_and_projects(self):
+        for lang in ("eo", "es", "fr", "it", "ru"):
+            with self.subTest(language=lang):
+                root = Path("dottaskslashtasklocale", lang).resolve()
+                (self.root / lang).symlink_to(root)
+                link = self.root / "locale"
+                link.symlink_to(root)
+                t = self.module["Translator"](lang)
+                info = ["Name          Value", "Status        Pending",
+                        "Project       December", "Tags          Project Started Pending",
+                        "Virtual tags  ACTIVE TODAY PENDING", "              PROJECT TAGGED",
+                        "Description   Status Pending"]
+                out = self.module["information"](info, t)
+                self.assertNotIn("Pending", out[1])
+                for before, after in zip(info[2:], out[2:]):
+                    self.assertTrue(after.endswith(before[14:]))
+                render = self.module["structured_output"]
+                for mode, header, row in [
+                    ("tags", "Tag     Count", "Started     2"),
+                    ("projects", "Project  Tasks", "December     3"),
+                    ("footer", "ID Project", " 1 December"),
+                ]:
+                    lines = [header, row, "", "3 tasks, 1 shown", ""]
+                    result = render(lines, mode, t)
+                    self.assertEqual(result[1], row)
+                    self.assertNotIn("shown", result[3])
+                link.unlink()
+        self.api.assert_not_called()
+
+    def test_timesheet_literal_project(self):
+        (self.root / "fr").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
+        lines = ["Wk  Date       Day ID       Action    Project  Due Task",
+                 "W50 2026-12-15 Tue 866947ce Completed Completed     Tue",
+                 "1 completed, 0 started."]
+        out = self.module["structured_output"](lines, "timesheet", self.module["Translator"]("fr"))
+        self.assertIn("Mar 866947ce Terminée", out[1])
+        self.assertTrue(out[1].endswith("Completed     Tue"))
+        self.assertNotIn("started", out[2])
+        self.api.assert_not_called()
+
+    def test_reference_syntax(self):
+        (self.root / "fr").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
+        lines = ["Usage: task                 Runs rc.default.command, if specified.",
+                 "       task add <mods>      Adds a new task",
+                 "       task <filter> list   Most details of tasks", "",
+                 "The general form of commands is:", "  task +Started project:December list"]
+        out = self.module["structured_output"](lines, "help", self.module["Translator"]("fr"))
+        joined = "\n".join(out)
+        self.assertIn("task add <mods>", joined)
+        self.assertIn("Ajoute une tâche", joined)
+        self.assertIn("task <filter> list", joined)
+        self.assertEqual(out[-1], lines[-1])
+        self.api.assert_not_called()
+
+    def test_diagnostic_literals_and_large_batches(self):
+        line = "The task was loaded from /tmp/tasks.json for user@example.com."
+        large = "A task. " * 90
+        self.assertEqual(self.translate([line, large]),
+                         [line.replace("The task", "The tâche"), large.replace("task", "tâche")])
+        self.api.assert_called_once()
+        query = self.api.call_args.args[0]
+        for private in ("/tmp/tasks.json", "user@example.com"):
+            self.assertNotIn(private, query)
+        self.assertGreater(len(query.encode()), 500)
+
+    def test_new_report_modes(self):
+        (self.root / "locale").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
+        mode = self.module["stdout_mode"]
+        for report in ("history.daily", "history.weekly", "ghistory.weekly", "ghistory.daily"):
+            self.assertEqual(mode([report]), "history")
+        for action in ("edit", "import", "import-v2", "purge"):
+            self.assertEqual(mode([action]), "action")
+        for args in ([], ["list"], ["+tag"], ["next"], ["project:December", "minimal"]):
+            self.assertEqual(mode(args), "footer")
+        for cmd in ("ids", "uuids", "count", "export", "_columns", "execute"):
+            self.assertIsNone(mode([cmd]))
+
+    def test_inline_formatting(self):
+        line = "Unknown task attribute \033[31mPrivate\033[0m."
+        self.assertEqual(self.translate([line]), [line.replace("task", "tâche")])
+        self.api.assert_called_once_with("Unknown task attribute 999.", "fr", ANY)
+
+    def test_styled_calendar(self):
+        (self.root / "fr").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
+        calendar = ["January 2027", "\033[4mSu\033[0m Mo", "Legend: \033[32mtoday\033[0m"]
+        out = self.module["structured_output"](calendar, "calendar", self.module["Translator"]("fr"))
+        self.assertEqual(out[:2], ["Janvier 2027", "\033[4mDi\033[0m Lu"])
+        self.assertIn("\033[32maujourd’hui\033[0m", out[-1])
+
+    def test_command_and_filter_lines_bypass_inference(self):
+        lines = [
+            "  task   '(due < eom and priority != L)'  list",
+            "tâche échéance:demain +Travail liste",
+            "  $ task export | jq '.[] | .description'",
+            "TASKRC=/tmp/a task project:Home list",
+            "task rc.color=off list", "Run task 42 modify description:Something",
+            "Try this: task 42 done", "man task-color",
+            "Filter: milk or coffee", "Active filter: (red and blue) or green",
+            "(due < eom and priority != L)", "project:Home or +garden",
+            "Configuration override rc.context.read=project:A and +B",
+            "  task   add -- a task with spaces",
+            "Unknown task attribute \033[31mproject:Private\033[0m.",
+            "Filter uses due.before:tomorrow and status:pending",
+            "task '(/[Cc]at|[Dd]og/ or /[0-9]+/)' list",
+        ]
+        self.assertEqual(self.translate(lines), lines)
+        self.api.assert_not_called()
+
+    def test_quoted_command_preserves_spaces_and_operators(self):
+        line = "For this task, run `task  +work  project:Home list`."
+        self.assertEqual(self.translate([line]), [line.replace("this task", "this tâche")])
+        self.api.assert_called_once_with("For this task, run 999.", "fr", ANY)
+
+    def test_context_filter_and_help_alias(self):
+        (self.root / "fr").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
+        t = self.module["Translator"]("fr")
+        render = self.module["structured_output"]
+        expression = "(due < eom and priority != L) or +work"
+        table = ["Name  Type  Definition".ljust(60) + "Active",
+                 ("home  read  " + expression).ljust(60) + "yes"]
+        out = render(table, "context", t)
+        self.assertIn(expression, out[1])
+        syntax = "task project:Home  +Started  list"
+        lines = ["Usage: task".ljust(30) + "Runs rc.default.command, if specified.",
+                 "       custom".ljust(30) + "Aliased to 'task project:Home",
+                 " " * 30 + "  +Started  list'", "", "The general form of commands is:",
+                 "  " + syntax]
+        out = render(lines, "help", t)
+        self.assertIn("Aliased to", lines[1])
+        self.assertIn("Alias de 'task project:Home", "\n".join(out))
+        self.assertIn(lines[2], out)
+        self.assertEqual(out[-1], lines[-1])
+        self.api.assert_not_called()

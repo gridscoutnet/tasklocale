@@ -37,3 +37,188 @@ October	ott
 November	nov
 December	dic
 Terminal window too small to draw a graph.	Finestra troppo piccola per il grafico.
+Day	Gg
+Tasks	Attività
+task	attività
+tasks	attività
+Tag	Etichetta
+Count	Totale
+tags	etichette
+tag	etichetta
+report	resoconto
+reports	resoconti
+Category	Categoria
+Data	Dati
+Total	Totale
+Annotations	Note
+Unique tags	Etichette uniche
+Projects	Progetti
+Blocked tasks	Attività bloccate
+Blocking tasks	Attività bloccanti
+Undo transactions	Operazioni annullabili
+Sync backlog transactions	Operazioni da sincronizzare
+Tasks tagged	Attività con etichette
+Oldest task	Attività più vecchia
+Newest task	Attività più recente
+Task used for	Durata di utilizzo
+Task added every	Intervallo tra aggiunte
+Task completed every	Intervallo tra completamenti
+Task deleted every	Intervallo tra eliminazioni
+Average time pending	Attesa media
+Average desc length	Lunghezza media testo
+characters	caratteri
+Wk	St
+Action	Azione
+Task	Attività
+Due	Scadenza
+completed	completate
+started	avviate
+Su Mo Tu We Th Fr Sa	Do Lu Ma Me Gi Ve Sa
+Sun Mon Tue Wed Thu Fri Sat	Dom Lun Mar Mer Gio Ven Sab
+Months	Gennaio Febbraio Marzo Aprile Maggio Giugno Luglio Agosto Settembre Ottobre Novembre Dicembre
+weekend	fine settimana
+weeknumber	numero settimana
+due-today	scade oggi
+COMPLETED	COMPLETATA
+DELETED	ELIMINATA
+DUE	SCADENZA
+ITERATIVE	ITERATIVA
+OVERDUE	SCADUTA
+PENDING	APERTA
+RECURRING	RICORRENTE
+SCHEDULED	PIANIFICATA
+TODAY	OGGI
+WAITING	IN ATTESA
+Report	Resoconto
+Command	Comando
+Description	Descrizione
+Usage	Uso
+Aliased to	Alias di
+Columns	Colonne
+Type	Tipo
+Modifiable	Modificabile
+Read Only	Lettura
+Supported Formats	Formati ammessi
+Example	Esempio
+Meaning	Significato
+Modifiers	Modificatori
+Equivalent	Equivalente
+Config Variable	Variabile di configurazione
+Default value	Valore predefinito
+Context	Contesto
+Definition	Definizione
+Active	Attivo
+Filter	Filtro
+Recur	Ripet.
+Misc	Altro
+Mods	Mod.
+Color	Colore
+Label	Etichetta
+Allowed Values	Valori ammessi
+Default	Predefinito
+Usage Count	Utilizzi
+yes	sì
+no	no
+read	lettura
+write	scrittura
+Platform	Piattaforma
+Compiler	Compilatore
+Version	Versione
+Caps	Funzioni
+Compliance	Conformità
+Build Features	Opzioni di compilazione
+Build type	Tipo di compilazione
+Configuration	Configurazione
+File	File
+Hooks	Hook
+System	Sistema
+Location	Posizione
+Enabled	Attivo
+Disabled	Disattivato
+Tests	Test
+Terminal	Terminale
+Broken ref	Riferimento non valido
+built for	compilato per
+Here are the colors currently in use:	Colori in uso:
+No contexts defined.	Nessun contesto definito.
+No broken references found	Nessun riferimento non valido
+Runs rc.default.command, if specified.	Esegue rc.default.command se impostato.
+Adds a new task	Aggiunge un’attività
+All tasks	Tutte le attività
+Active tasks	Attività attive
+Completed tasks	Attività completate
+Newest tasks	Attività più recenti
+Oldest tasks	Attività più vecchie
+Overdue tasks	Attività scadute
+Most urgent tasks	Attività più urgenti
+Most urgent actionable tasks	Attività eseguibili più urgenti
+Recurring Tasks	Attività ricorrenti
+Unblocked tasks	Attività sbloccate
+Waiting (hidden) tasks	Attività in attesa (nascoste)
+Shows all data and metadata	Dati e metadati
+Most details of tasks	Dettagli principali delle attività
+All details of tasks	Tutti i dettagli delle attività
+Few details of tasks	Dettagli di base delle attività
+Minimal details of tasks	Dettagli minimi delle attività
+Shows all project names used	Nomi dei progetti usati
+Shows a list of all tags used	Etichette in uso
+Shows a report of task status by project	Stato delle attività per progetto
+Removes the specified tasks from the data files. Causes permanent loss of data.	Elimina definitivamente le attività dai file di dati. L’operazione è irreversibile.
+The general form of commands is:	Forma generale dei comandi:
+Built-in attributes are:	Attributi predefiniti:
+internal	interno
+operation	operazione
+config	config.
+context	contesto
+graphs	grafici
+metadata	metadati
+migration	migrazione
+misc	altro
+Stopped	Interrotta
+Shows a report of task history, by day	Cronologia delle attività per giorno
+Shows a graphical report of task history, by day	Grafico delle attività per giorno
+Shows a graphical burndown chart, by daily	Attività rimanenti per giorno
+Shows a report of task history, by week	Cronologia delle attività per settimana
+Shows a graphical report of task history, by week	Grafico delle attività per settimana
+Shows a graphical burndown chart, by weekly	Attività rimanenti per settimana
+Shows a report of task history, by month	Cronologia delle attività per mese
+Shows a graphical report of task history, by month	Grafico delle attività per mese
+Shows a graphical burndown chart, by monthly	Attività rimanenti per mese
+Shows a report of task history, by year	Cronologia delle attività per anno
+Shows a graphical report of task history, by year	Grafico delle attività per anno
+Shows a graphical burndown chart, by annual	Attività rimanenti per anno
+shown	mostrate
+Logical operators	Operatori logici
+Relational operators	Operatori relazionali
+Precedence	Precedenza
+Exact match	Corrispondenza esatta
+Exact non-match	Valore diverso
+Fuzzy match	Corrispondenza approssimativa
+Fuzzy non-match	Nessuna corrispondenza approssimativa
+Pattern match	Corrisponde al modello
+Pattern non-match	Non corrisponde al modello
+Beginning match	Corrisponde all’inizio
+End match	Corrisponde alla fine
+Boundaried word match	Parola intera corrispondente
+Boundaried word non-match	Nessuna parola intera corrispondente
+Exact date comparison	Confronto esatto delle date
+replace first match	sostituisci la prima occorrenza
+replace all matches	sostituisci tutte le occorrenze
+The + means add the tag	Il segno + aggiunge l’etichetta
+The - means remove the tag	Il segno - rimuove l’etichetta
+Use 'task context none' to unset the current context.	Usa 'task context none' per disattivare il contesto corrente.
+Context unset.	Contesto disattivato.
+Some of your .taskrc variables differ from the default values.	Alcune variabili di .taskrc differiscono dai valori predefiniti.
+STARTED	AVVIATA
+shown_one	mostrata
+Basic colors	Colori di base
+Effects	Effetti
+Color cube	Cubo dei colori
+Gray ramp	Scala di grigi
+also	anche
+Try running	Prova a eseguire
+Some task descriptions need to be escaped because of the shell:	In alcune descrizioni occorre usare caratteri di escape per la shell:
+Many characters have special meaning to the shell, including:	La shell attribuisce un significato speciale a diversi caratteri, tra cui:
+Tags are arbitrary words, any quantity:	Puoi usare un numero qualsiasi di parole come etichette:
+The default .taskrc file can be overridden with:	Per usare un altro file al posto di .taskrc:
+The values in .taskrc (or alternate) can be overridden with:	Per sostituire valori di .taskrc o di un altro file di configurazione:

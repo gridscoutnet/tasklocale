@@ -37,3 +37,188 @@ October	окт
 November	ноя
 December	дек
 Terminal window too small to draw a graph.	Окно слишком мало для графика.
+Day	Дн.
+Tasks	Задачи
+task	задача
+tasks	задач
+Tag	Метка
+Count	Число
+tags	меток
+tag	метка
+report	отчёт
+reports	отчётов
+Category	Категория
+Data	Данные
+Total	Всего
+Annotations	Примечания
+Unique tags	Уникальные метки
+Projects	Проекты
+Blocked tasks	Заблокированные задачи
+Blocking tasks	Блокирующие задачи
+Undo transactions	Отменяемые операции
+Sync backlog transactions	Операции для синхронизации
+Tasks tagged	Задачи с метками
+Oldest task	Старейшая задача
+Newest task	Новейшая задача
+Task used for	Срок использования
+Task added every	Интервал добавления
+Task completed every	Интервал выполнения
+Task deleted every	Интервал удаления
+Average time pending	Среднее время ожидания
+Average desc length	Средняя длина описания
+characters	симв.
+Wk	Нд
+Action	Действие
+Task	Задача
+Due	Срок
+completed	выполнено
+started	начато
+Su Mo Tu We Th Fr Sa	Вс Пн Вт Ср Чт Пт Сб
+Sun Mon Tue Wed Thu Fri Sat	Вс Пн Вт Ср Чт Пт Сб
+Months	Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь
+weekend	выходные
+weeknumber	номер недели
+due-today	срок сегодня
+COMPLETED	ВЫПОЛНЕНА
+DELETED	УДАЛЕНА
+DUE	СРОК
+ITERATIVE	ИТЕРАТИВНАЯ
+OVERDUE	ПРОСРОЧЕНА
+PENDING	НЕ ВЫПОЛНЕНА
+RECURRING	ПОВТОРЯЮЩАЯСЯ
+SCHEDULED	ЗАПЛАНИРОВАНА
+TODAY	СЕГОДНЯ
+WAITING	ОТЛОЖЕНА
+Report	Отчёт
+Command	Команда
+Description	Описание
+Usage	Запуск
+Aliased to	Псевдоним
+Columns	Столбцы
+Type	Тип
+Modifiable	Изменяемый
+Read Only	Чтение
+Supported Formats	Форматы
+Example	Пример
+Meaning	Значение
+Modifiers	Модификаторы
+Equivalent	Эквивалент
+Config Variable	Параметр конфигурации
+Default value	По умолчанию
+Context	Контекст
+Definition	Определение
+Active	Активен
+Filter	Фильтр
+Recur	Повтор
+Misc	Прочее
+Mods	Изм.
+Color	Цвет
+Label	Подпись
+Allowed Values	Допустимые значения
+Default	По умолчанию
+Usage Count	Использований
+yes	да
+no	нет
+read	чтение
+write	запись
+Platform	Платформа
+Compiler	Компилятор
+Version	Версия
+Caps	Возможности
+Compliance	Соответствие
+Build Features	Параметры сборки
+Build type	Тип сборки
+Configuration	Конфигурация
+File	Файл
+Hooks	Обработчики
+System	Система
+Location	Расположение
+Enabled	Включено
+Disabled	Отключено
+Tests	Проверки
+Terminal	Терминал
+Broken ref	Битая ссылка
+built for	сборка для
+Here are the colors currently in use:	Используемые цвета:
+No contexts defined.	Контексты не заданы.
+No broken references found	Битых ссылок нет
+Runs rc.default.command, if specified.	Выполняет rc.default.command, если задано.
+Adds a new task	Добавляет задачу
+All tasks	Все задачи
+Active tasks	Активные задачи
+Completed tasks	Выполненные задачи
+Newest tasks	Новейшие задачи
+Oldest tasks	Старейшие задачи
+Overdue tasks	Просроченные задачи
+Most urgent tasks	Самые срочные задачи
+Most urgent actionable tasks	Самые срочные доступные задачи
+Recurring Tasks	Повторяющиеся задачи
+Unblocked tasks	Разблокированные задачи
+Waiting (hidden) tasks	Отложенные (скрытые) задачи
+Shows all data and metadata	Все данные и метаданные
+Most details of tasks	Основные сведения о задачах
+All details of tasks	Все сведения о задачах
+Few details of tasks	Краткие сведения о задачах
+Minimal details of tasks	Минимум сведений о задачах
+Shows all project names used	Названия используемых проектов
+Shows a list of all tags used	Используемые метки
+Shows a report of task status by project	Состояние задач по проектам
+Removes the specified tasks from the data files. Causes permanent loss of data.	Безвозвратно удаляет указанные задачи из файлов данных.
+The general form of commands is:	Общий вид команд:
+Built-in attributes are:	Встроенные атрибуты:
+internal	внутр.
+operation	операция
+config	настройки
+context	контекст
+graphs	графики
+metadata	метаданные
+migration	перенос
+misc	прочее
+Stopped	Остановлена
+Shows a report of task history, by day	История задач по дням
+Shows a graphical report of task history, by day	График задач по дням
+Shows a graphical burndown chart, by daily	Остаток задач по дням
+Shows a report of task history, by week	История задач по неделям
+Shows a graphical report of task history, by week	График задач по неделям
+Shows a graphical burndown chart, by weekly	Остаток задач по неделям
+Shows a report of task history, by month	История задач по месяцам
+Shows a graphical report of task history, by month	График задач по месяцам
+Shows a graphical burndown chart, by monthly	Остаток задач по месяцам
+Shows a report of task history, by year	История задач по годам
+Shows a graphical report of task history, by year	График задач по годам
+Shows a graphical burndown chart, by annual	Остаток задач по годам
+shown	показано
+Logical operators	Логические операторы
+Relational operators	Операторы сравнения
+Precedence	Приоритет
+Exact match	Точное совпадение
+Exact non-match	Значения не равны
+Fuzzy match	Неточное совпадение
+Fuzzy non-match	Нет приблизительного совпадения
+Pattern match	Совпадение с шаблоном
+Pattern non-match	Нет совпадения с шаблоном
+Beginning match	Совпадение в начале
+End match	Совпадение в конце
+Boundaried word match	Совпадение слова целиком
+Boundaried word non-match	Нет совпадения слова целиком
+Exact date comparison	Точное сравнение дат
+replace first match	заменить первое совпадение
+replace all matches	заменить все совпадения
+The + means add the tag	Знак + добавляет метку
+The - means remove the tag	Знак - удаляет метку
+Use 'task context none' to unset the current context.	Для отключения контекста выполните 'task context none'.
+Context unset.	Контекст отключён.
+Some of your .taskrc variables differ from the default values.	Некоторые параметры .taskrc отличаются от значений по умолчанию.
+STARTED	НАЧАТА
+shown_one	показано
+Basic colors	Основные цвета
+Effects	Эффекты
+Color cube	Цветовой куб
+Gray ramp	Шкала серого
+also	также
+Try running	Попробуйте выполнить
+Some task descriptions need to be escaped because of the shell:	В некоторых описаниях нужно экранировать специальные символы оболочки:
+Many characters have special meaning to the shell, including:	В командной оболочке особое значение имеют, в частности, эти символы:
+Tags are arbitrary words, any quantity:	В качестве меток можно использовать любое количество слов:
+The default .taskrc file can be overridden with:	Чтобы использовать другой файл вместо .taskrc:
+The values in .taskrc (or alternate) can be overridden with:	Чтобы переопределить параметры из .taskrc или другого файла настроек:

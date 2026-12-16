@@ -37,3 +37,245 @@ October	okt
 November	nov
 December	dec
 Terminal window too small to draw a graph.	La fenestro estas tro malgranda por la diagramo.
+Day	Tag
+Tasks	Taskoj
+task	tasko
+tasks	taskoj
+Tag	Etikedo
+Count	Nombro
+tags	etikedoj
+tag	etikedo
+report	raporto
+reports	raportoj
+Category	Kategorio
+Data	Datumoj
+Total	Sumo
+Annotations	Komentoj
+Unique tags	Unikaj etikedoj
+Projects	Projektoj
+Blocked tasks	Blokitaj taskoj
+Blocking tasks	Blokantaj taskoj
+Undo transactions	Malfareblaj operacioj
+Sync backlog transactions	Sinkronigendaj operacioj
+Tasks tagged	Etikeditaj taskoj
+Oldest task	Plej malnova tasko
+Newest task	Plej nova tasko
+Task used for	Daŭro de uzado
+Task added every	Intervalo inter aldonoj
+Task completed every	Intervalo inter finoj
+Task deleted every	Intervalo inter forigoj
+Average time pending	Meza atendotempo
+Average desc length	Meza priskribolongo
+characters	signoj
+Wk	Sm
+Action	Ago
+Task	Tasko
+Due	Limo
+completed	finitaj
+started	ekitaj
+Su Mo Tu We Th Fr Sa	Di Lu Ma Me Ĵa Ve Sa
+Sun Mon Tue Wed Thu Fri Sat	Dim Lun Mar Mer Ĵaŭ Ven Sab
+Months	Januaro Februaro Marto Aprilo Majo Junio Julio Aŭgusto Septembro Oktobro Novembro Decembro
+weekend	semajnfino
+weeknumber	semajnumero
+due-today	limdato hodiaŭ
+COMPLETED	FINITA
+DELETED	FORIGITA
+DUE	LIMDATO
+ITERATIVE	RIPETA
+OVERDUE	MALFRUA
+PENDING	NEFINITA
+RECURRING	REOKAZA
+SCHEDULED	PLANITA
+TODAY	HODIAŬ
+WAITING	ATENDANTA
+Report	Raporto
+Command	Komando
+Description	Priskribo
+Usage	Uzado
+Aliased to	Alinomo de
+Columns	Kolumnoj
+Type	Tipo
+Modifiable	Ŝanĝebla
+Read Only	Nurlega
+Supported Formats	Eblaj formatoj
+Example	Ekzemplo
+Meaning	Signifo
+Modifiers	Modifiloj
+Equivalent	Ekvivalento
+Config Variable	Agorda variablo
+Default value	Defaŭlta valoro
+Context	Kunteksto
+Definition	Difino
+Active	Aktiva
+Filter	Filtrilo
+Recur	Ripet.
+Misc	Aliaj
+Mods	Ŝanĝ.
+Color	Koloro
+Label	Etikedo
+Allowed Values	Permesitaj valoroj
+Default	Defaŭlto
+Usage Count	Uzokvanto
+yes	jes
+no	ne
+read	lego
+write	skribo
+Platform	Platformo
+Compiler	Kompililo
+Version	Versio
+Caps	Kapabloj
+Compliance	Konformeco
+Build Features	Kompilaj opcioj
+Build type	Kompila tipo
+Configuration	Agordo
+File	Dosiero
+Hooks	Hokoj
+System	Sistemo
+Location	Loko
+Enabled	Ŝaltita
+Disabled	Malŝaltita
+Tests	Testoj
+Terminal	Terminalo
+Broken ref	Rompita referenco
+built for	kompilita por
+Here are the colors currently in use:	Nunaj koloroj:
+No contexts defined.	Neniuj kuntekstoj difinitaj.
+No broken references found	Neniuj rompitaj referencoj trovitaj
+Runs rc.default.command, if specified.	Rulas rc.default.command se agordita.
+Adds a new task	Kreas novan taskon
+All tasks	Ĉiuj taskoj
+Active tasks	Aktivaj taskoj
+Completed tasks	Finitaj taskoj
+Newest tasks	Plej novaj taskoj
+Oldest tasks	Plej malnovaj taskoj
+Overdue tasks	Malfruaj taskoj
+Most urgent tasks	Plej urĝaj taskoj
+Most urgent actionable tasks	Plej urĝaj fareblaj taskoj
+Recurring Tasks	Reokazaj taskoj
+Unblocked tasks	Neblokitaj taskoj
+Waiting (hidden) tasks	Atendantaj (kaŝitaj) taskoj
+Shows all data and metadata	Ĉiuj datumoj kaj metadatumoj
+Most details of tasks	Ĉefaj detaloj de taskoj
+All details of tasks	Ĉiuj detaloj de taskoj
+Few details of tasks	Malmultaj detaloj de taskoj
+Minimal details of tasks	Minimumaj detaloj de taskoj
+Shows all project names used	Uzataj projektnomoj
+Shows a list of all tags used	Uzataj etikedoj
+Shows a report of task status by project	Taskostato laŭ projekto
+Removes the specified tasks from the data files. Causes permanent loss of data.	Forigas la taskojn definitive el la datumdosieroj. La datumoj ne estas reakireblaj.
+The general form of commands is:	Ĝenerala formo de komandoj:
+Built-in attributes are:	Enkonstruitaj atributoj:
+internal	interna
+operation	operacio
+config	agordo
+context	kunteksto
+graphs	grafikoj
+metadata	metadatumoj
+migration	migrado
+misc	aliaj
+Stopped	Haltigita
+Shows a report of task history, by day	Taskohistorio laŭ tago
+Shows a graphical report of task history, by day	Grafika taskohistorio laŭ tago
+Shows a graphical burndown chart, by daily	Restantaj taskoj laŭ tago
+Shows a report of task history, by week	Taskohistorio laŭ semajno
+Shows a graphical report of task history, by week	Grafika taskohistorio laŭ semajno
+Shows a graphical burndown chart, by weekly	Restantaj taskoj laŭ semajno
+Shows a report of task history, by month	Taskohistorio laŭ monato
+Shows a graphical report of task history, by month	Grafika taskohistorio laŭ monato
+Shows a graphical burndown chart, by monthly	Restantaj taskoj laŭ monato
+Shows a report of task history, by year	Taskohistorio laŭ jaro
+Shows a graphical report of task history, by year	Grafika taskohistorio laŭ jaro
+Shows a graphical burndown chart, by annual	Restantaj taskoj laŭ jaro
+Adds an annotation to an existing task	Aldonas komenton al ekzistanta tasko
+Appends text to an existing task description	Aldonas tekston fine de taskopriskribo
+Calculator	Kalkulilo
+Shows a calendar, with due tasks marked	Kalendaro kun markitaj limdatoj
+All colors, a sample, or a legend	Ĉiuj koloroj, specimeno aŭ klarigo
+All supported columns and formatting styles	Ĉiuj subtenataj kolumnoj kaj formatoj
+Generates a list of all commands, with behavior details	Listo de komandoj kaj iliaj ecoj
+Change settings in the task configuration	Ŝanĝas la agordojn
+Set and define contexts (default filters / modifications)	Difinas kaj elektas kuntekstojn
+Counts matching tasks	Nombras kongruajn taskojn
+Deletes the specified task	Forigas la elektitan taskon
+Deletes an annotation	Forigas komenton
+Platform, build and environment details	Detaloj pri platformo, kompilo kaj medio
+Marks the specified task as completed	Markas la elektitan taskon finita
+Duplicates the specified tasks	Kopias la elektitajn taskojn
+Launches an editor to modify a task directly	Malfermas redaktilon por redakti taskon
+Executes external commands and scripts	Rulas eksterajn komandojn kaj skriptojn
+Exports tasks in JSON format	Eksportas taskojn en formato JSON
+Displays this usage help text	Montras ĉi tiun helpon
+Shows the IDs of matching tasks, as a range	Identigiloj de kongruaj taskoj kiel intervalo
+Imports JSON files	Importas dosierojn JSON
+Imports Taskwarrior v2.x files	Importas dosierojn de Taskwarrior v2.x
+Adds a new task that is already completed	Registras jam finitan taskon
+Displays the Taskwarrior logo	Montras la emblemon de Taskwarrior
+Modifies the existing task with provided arguments.	Modifas taskon laŭ la argumentoj
+Displays news about the recent releases	Novaĵoj pri lastaj versioj
+Prepends text to an existing task description	Aldonas tekston komence de taskopriskribo
+Lists all supported reports	Listigas ĉiujn subtenatajn raportojn
+Shows all configuration variables or subset	Montras ĉiujn aŭ elektitajn agordojn
+Marks specified task as started	Markas taskon komencita
+Shows task database statistics	Statistiko pri la taskodatumbazo
+Removes the 'start' time from a task	Forigas la komencotempon de tasko
+Synchronizes data with the Taskserver	Sinkronigas datumojn kun Taskserver
+Summary of completed and started tasks	Resumo de finitaj kaj komencitaj taskoj
+Shows all the defined UDA details	Detaloj pri ĉiuj uzantaj atributoj
+Reverts the most recent change to a task	Malfaras la lastan ŝanĝon al tasko
+Shows the UUIDs of matching tasks, as a space-separated list	UUID-listo de kongruaj taskoj apartigita per spacoj
+Shows the Taskwarrior version number	Montras la versionumeron de Taskwarrior
+Generates a list of all aliases, for autocompletion purposes	Listigas alinomojn por aŭtomata kompletigo
+Displays only a list of supported columns	Listigas subtenatajn kolumnojn
+Generates a list of all commands, for autocompletion purposes	Listigas komandojn por aŭtomata kompletigo
+Lists all supported configuration variables, for completion purposes	Listigas agordojn por aŭtomata kompletigo
+Lists all supported contexts, for completion purposes	Listigas kuntekstojn por aŭtomata kompletigo
+DOM Accessor	Aliro al DOM
+Shows the IDs of matching tasks, in the form of a list	Listigas identigilojn de kongruaj taskoj
+Shows only a list of all project names used	Listigas uzatajn projektnomojn
+Shows all configuration settings in a machine-readable format	Montras agordojn en maŝinlegebla formato
+Shows only a list of all tags used, for autocompletion purposes	Listigas etikedojn por aŭtomata kompletigo
+Shows the defined UDAs for completion purposes	Listigas uzantajn atributojn por aŭtomata kompletigo
+Generates lists of unique attribute values	Listigas unikajn atributvalorojn
+Displays the urgency measure of a task	Montras la urĝecon de tasko
+Shows the UUIDs of matching tasks, as a list	Listigas UUID-ojn de kongruaj taskoj
+Shows only the Taskwarrior version number	Montras nur la versionumeron de Taskwarrior
+Generates a list of all attributes, for zsh autocompletion purposes	Listigas atributojn por aŭtomata kompletigo en zsh
+Generates a list of all commands, for zsh autocompletion purposes	Listigas komandojn por aŭtomata kompletigo en zsh
+Shows the IDs and descriptions of matching tasks	Montras identigilojn kaj priskribojn de kongruaj taskoj
+Shows the UUIDs and descriptions of matching tasks	Montras UUID-ojn kaj priskribojn de kongruaj taskoj
+shown	montritaj
+Logical operators	Logikaj operatoroj
+Relational operators	Rilataj operatoroj
+Precedence	Prioritato
+Exact match	Ekzakta kongruo
+Exact non-match	Malsama valoro
+Fuzzy match	Proksimuma kongruo
+Fuzzy non-match	Neniu proksimuma kongruo
+Pattern match	Kongruo kun ŝablono
+Pattern non-match	Malkongruo kun ŝablono
+Beginning match	Kongruo ĉe la komenco
+End match	Kongruo ĉe la fino
+Boundaried word match	Kongruo kun tuta vorto
+Boundaried word non-match	Neniu kongruo kun tuta vorto
+Exact date comparison	Ekzakta dato-komparo
+replace first match	anstataŭigi la unuan kongruon
+replace all matches	anstataŭigi ĉiujn kongruojn
+The + means add the tag	La signo + aldonas la etikedon
+The - means remove the tag	La signo - forigas la etikedon
+Use 'task context none' to unset the current context.	Uzu 'task context none' por malŝalti la nunan kuntekston.
+Context unset.	Kunteksto malŝaltita.
+Some of your .taskrc variables differ from the default values.	Kelkaj variabloj en .taskrc malsamas al la defaŭltaj valoroj.
+STARTED	KOMENCITA
+shown_one	montrita
+Basic colors	Bazaj koloroj
+Effects	Efektoj
+Color cube	Kolorkubo
+Gray ramp	Grizoskalo
+also	ankaŭ
+Try running	Provu ruli
+Some task descriptions need to be escaped because of the shell:	En kelkaj priskriboj necesas eskapi specialajn signojn por la ŝelo:
+Many characters have special meaning to the shell, including:	Multaj signoj havas specialan signifon por la ŝelo, ekzemple:
+Tags are arbitrary words, any quantity:	Vi povas uzi kiom ajn da vortoj kiel etikedojn:
+The default .taskrc file can be overridden with:	Por uzi alian dosieron anstataŭ .taskrc:
+The values in .taskrc (or alternate) can be overridden with:	Por anstataŭigi valorojn de .taskrc aŭ alia agorda dosiero:
