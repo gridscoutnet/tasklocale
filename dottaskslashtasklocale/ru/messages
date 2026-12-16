@@ -1,0 +1,36 @@
+No tasks specified.	Задачи не указаны.
+Created task {}.	Создана задача {}.
+Completed task {} {}.	Задача {} {} выполнена.
+Task {} completed.	Задача {} выполнена.
+Completed {} task.	Выполнена {} задача.
+Completed {} tasks.	Выполнено задач — {}.
+Deleted {} task.	Удалена {} задача.
+Deleted {} tasks.	Удалено задач — {}.
+Modifying task {} {}.	Изменение задачи {} {}.
+Modified {} task.	Изменена {} задача.
+Modified {} tasks.	Изменено задач — {}.
+Starting task {} {}.	Запуск задачи {} {}.
+Started task {} {}.	Задача {} {} запущена.
+Started {} task.	Запущена {} задача.
+Started {} tasks.	Запущено задач — {}.
+Stopping task {} {}.	Остановка задачи {} {}.
+Stopped {} task.	Остановлена {} задача.
+Stopped {} tasks.	Остановлено задач — {}.
+Annotating task {} {}.	Добавление примечания к задаче {} {}.
+Annotated {} task.	Примечание добавлено к {} задаче.
+Annotated {} tasks.	Задач с новым примечанием — {}.
+Found annotation {} and deleted it.	Примечание {} найдено и удалено.
+Denotated {} task.	Примечание удалено из {} задачи.
+Denotated {} tasks.	Задач с удалённым примечанием — {}.
+Tag {} added.	Добавлена метка {}.
+Tag {} removed.	Удалена метка {}.
+Description set to {}.	Задано описание {}.
+Project set to {}.	Указан проект {}.
+Annotation of {} added.	Добавлено примечание {}.
+Annotation of {} removed.	Удалено примечание {}.
+Elapsed time: {} seconds.	Прошло секунд — {}.
+Annotation {} deleted.	Удалено примечание {}.
+Tag {} deleted.	Удалена метка {}.
+Status set to {}.	Установлен статус {}.
+The filter returned no matches.	По фильтру ничего не найдено.
+This task has no annotations.	У этой задачи нет примечаний.

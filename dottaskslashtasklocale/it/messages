@@ -1,0 +1,41 @@
+No matches.	Nessuna corrispondenza.
+Created task {}.	Attività {} creata.
+Completed task {} {}.	Attività {} {} completata.
+Task {} completed.	Attività {} completata.
+Completed {} task.	{} attività completata.
+Completed {} tasks.	{} attività completate.
+Deleting task {} {}.	Eliminazione dell’attività {} {}.
+Deleted {} task.	{} attività eliminata.
+Deleted {} tasks.	{} attività eliminate.
+Modifying task {} {}.	Modifica dell’attività {} {}.
+Modified {} task.	{} attività modificata.
+Modified {} tasks.	{} attività modificate.
+No tasks modified.	Nessuna attività modificata.
+Starting task {} {}.	Avvio dell’attività {} {}.
+Started task {} {}.	Attività {} {} avviata.
+Started {} task.	{} attività avviata.
+Started {} tasks.	{} attività avviate.
+Stopping task {} {}.	Interruzione dell’attività {} {}.
+Stopped {} task.	{} attività interrotta.
+Stopped {} tasks.	{} attività interrotte.
+The task is already active.	L’attività è già attiva.
+Annotating task {} {}.	Aggiunta di una nota all’attività {} {}.
+Annotated {} task.	Nota aggiunta a {} attività.
+Annotated {} tasks.	Nota aggiunta a {} attività.
+Found annotation {} and deleted it.	Nota {} trovata ed eliminata.
+Denotated {} task.	Nota rimossa da {} attività.
+Denotated {} tasks.	Nota rimossa da {} attività.
+Tag {} added.	Etichetta {} aggiunta.
+Tag {} removed.	Etichetta {} rimossa.
+Description set to {}.	Descrizione impostata su {}.
+Project set to {}.	Progetto impostato su {}.
+Project changed from {} to {}.	Progetto modificato da {} a {}.
+Annotation of {} added.	Nota {} aggiunta.
+Annotation of {} removed.	Nota {} rimossa.
+Annotation {} deleted.	Nota {} eliminata.
+Tag {} deleted.	Etichetta {} eliminata.
+Dependency on {} added.	Aggiunta dipendenza da {}.
+Dependency on {} deleted.	Eliminata dipendenza da {}.
+Status set to {}.	Stato impostato su {}.
+Status changed from {} to {}.	Stato cambiato da {} a {}.
+This task has no annotations.	Questa attività non ha note.

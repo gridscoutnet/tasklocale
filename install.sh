@@ -101,8 +101,30 @@ for alias_name do
     fi
 done
 mkdir -p "$pack_dir/$lang" "$(dirname -- "$taskrc")"
+# Keep native dependencies isolated from the user's Python installation.
+runtime=$pack_dir/translator
+if [ ! -x "$runtime/bin/python" ]; then
+    if command -v uv >/dev/null 2>&1; then
+        uv venv --python 3.12 "$runtime"
+    else
+        python3 -m venv "$runtime"
+    fi
+fi
+if ! "$runtime/bin/python" -c 'import ctranslate2, sentencepiece' 2>/dev/null; then
+    if command -v uv >/dev/null 2>&1; then
+        uv pip install --python "$runtime/bin/python" 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3'
+    else
+        "$runtime/bin/python" -m pip install 'ctranslate2>=4,<5' 'sentencepiece>=0.2,<0.3'
+    fi
+fi
+python3 "$source_dir/install_model.py" "$pack_dir" "$lang"
+cp "$source_dir/translate.py" "$pack_dir/translate.py"
 cp "$source_dir/dottaskslashtasklocale/taskrc" "$pack_dir/taskrc"
 cp "$source_dir/dottaskslashtasklocale/$lang/taskrc" "$source_dir/dottaskslashtasklocale/$lang/columns" "$pack_dir/$lang/"
+cp "$source_dir/dottaskslashtasklocale/$lang/reports" "$source_dir/dottaskslashtasklocale/$lang/glossary" "$pack_dir/$lang/"
+if [ -f "$source_dir/dottaskslashtasklocale/$lang/messages" ]; then
+    cp "$source_dir/dottaskslashtasklocale/$lang/messages" "$pack_dir/$lang/"
+fi
 install -m 755 "$source_dir/tasklocale" "$wrapper"
 
 if [ -L "$locale_link" ] && [ "$(readlink "$locale_link")" != "$lang" ]; then

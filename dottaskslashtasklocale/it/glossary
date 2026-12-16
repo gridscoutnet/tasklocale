@@ -1,0 +1,18 @@
+matches	sono stati trovati (solo )?(\d+) partite	sono state trovate \1\2 corrispondenze
+matches	^trovato (\d+) partite	trovate \1 corrispondenze
+matches	partite	corrispondenze
+matches	non sono stati trovati fiammiferi	non sono state trovate corrispondenze
+task	il compito è stato (cancellat|eliminat|aggiornat|modificat|completat)o	l’attività è stata \1a
+task	questo compito(?= (ha|richiede|dipende|è in|\d+ non ha)\b)	questa attività
+task	il compito(?= (ha|richiede|dipende|è in|\d+ non ha)\b)	l’attività
+task	un compito(?= ha bisogno)	un’attività
+task	da questo compito	da questa attività
+task	questa operazione(?= è bloccata)	questa attività
+tasks	altri (\d+) compiti	altre \1 attività
+tasks	compiti attivi	attività attive
+tasks	contiene (\d+) compiti	contiene \1 attività
+annotations	annotazioni	note
+tags	ha (\d+) tag	ha \1 etichette
+tag	ha un tag	ha un’etichetta
+tag	questo tag è già presente	questa etichetta è già presente
+annotation	l['’]annotazione	la nota

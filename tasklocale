@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # TaskLocale: A localized wrapper for Taskwarrior, ©2018 Jeremy John Reeder
 
+from collections import Counter
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -61,6 +63,513 @@ def translate_argument(argument, dictionary):
     return f'{field}{modifier}{match["operator"]}{value}'
 
 
+# Only intercept stdout for known actions. Report data stays on its original stream.
+ACTIONS = set("add append prepend annotate denotate delete done duplicate log modify start stop synchronize undo help news".split())
+
+
+def stdout_mode(arguments):
+    aliases = {}
+    with (CONFIG / "locale" / "taskrc").open(encoding="utf-8") as source:
+        for line in source:
+            if line.startswith("alias."):
+                key, _, value = line.strip()[6:].partition("=")
+                aliases[key] = value
+    identifier = False
+    for arg in arguments:
+        if FIELD.match(arg) or arg.startswith(("+", "-")) and arg != "--":
+            continue
+        if re.fullmatch(r"[0-9,-]+|[a-fA-F0-9-]{8,36}", arg):
+            identifier = True
+            continue
+        command = aliases.get(arg, arg)
+        # Some pack aliases include rc overrides before the report name.
+        if command.startswith("rc."):
+            command = command.split()[-1]
+        if command == "summary":
+            return "summary"
+        if re.fullmatch(r"g?history(?:\.(monthly|annual))?", command):
+            return "history"
+        if re.fullmatch(r"burndown(?:\.(daily|weekly|monthly|annual))?", command):
+            return "burndown"
+        if command in ("info", "information"):
+            return "info"
+        return "action" if command in ACTIONS else None
+    return "info" if identifier else None
+
+
+COLOR = re.compile(r"\033\[[0-9;]*m")
+TRANSLATION_TIMEOUT = 2
+# Keep spelling, signs, precision and multiplicity. Word order may change.
+NUMBER = re.compile(r"[+−-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)(?:[eE][+-]?\d+)?")
+PRIVATE = re.compile(
+    r"""(?<!\w)'.*?'(?!\w)|".*?"|`.*?`|"""
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    r"|\b(?=[a-fA-F0-9]*[a-fA-F])[0-9a-fA-F]{8,32}\b"
+)
+
+
+def tokens(text):
+    return sorted(NUMBER.findall(text))
+
+
+def checked_translation(source, text):
+    """Accept a decimal mark change only if the original spelling can be restored."""
+    if not isinstance(text, str) or not text.isprintable() or not any(ch.isalpha() for ch in text):
+        return None
+    originals = Counter(NUMBER.findall(source))
+
+    def restore(match):
+        value = match.group()
+        if not originals[value] and value.count(".") + value.count(",") == 1:
+            value = value.replace(",", ".") if "," in value else value.replace(".", ",")
+        originals[value] -= 1
+        return value
+
+    restored = NUMBER.sub(restore, text)
+    return None if any(originals.values()) else restored
+
+
+def template(line):
+    plain = COLOR.sub("", line).strip()
+    if (not plain or plain not in line or not plain.isprintable()
+            or plain.startswith(("TASKRC ", "TASKDATA ", "Configuration override "))
+            or any(c in plain for c in "/@\\") or plain.endswith(("?", ":"))):
+        return None
+    start = line.index(plain)
+    values = {}
+    # Avoid collisions even with numbers in quoted text or UUIDs.
+    private_ids = (str(i) for i in range(999, 10, -1) if str(i) not in plain)
+
+    def mask(match):
+        # Scientific notation can also resemble a hexadecimal identifier.
+        value = match.group()
+        if NUMBER.fullmatch(value):
+            return value
+        if value[0] in ("'", '"', chr(96)) and NUMBER.fullmatch(value[1:-1]):
+            return value
+        token = next(private_ids)
+        values[token] = match.group()
+        return token
+
+    try:
+        key = PRIVATE.sub(mask, plain)
+    except StopIteration:
+        return None
+    if (not re.search("[a-zA-Z]", key) or re.search(r"""(?<!\w)'|['"](?!\w)|["`]""", key)
+            or len(key.encode()) > 500 or not values.keys() <= set(tokens(key))):
+        return None
+
+    def restore(result):
+        text = NUMBER.sub(lambda m: values.get(m.group(), m.group()), result)
+        if tokens(text) != tokens(plain):
+            return line
+        return line[:start] + text + line[start + len(plain):]
+
+    return key, restore
+
+
+def request_translation(query, language, timeout):
+    import json
+    result = subprocess.run(
+        [str(CONFIG / "translator/bin/python"), str(CONFIG / "translate.py"), str(CONFIG / language)],
+        input=json.dumps(query.split("\n")), encoding="utf-8", stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, check=True, timeout=timeout,
+    )
+    return json.loads(result.stdout)
+
+
+# A count or negative determiner before "matches" indicates search results.
+# Avoid the verb, sports, and literal matches even if the noun is counted.
+SEARCH_MATCHES = re.compile(r"\b(?:no|zero|several|many|few|any|\d+) matches\b", re.I)
+OTHER_MATCHES = re.compile(
+    r"\b(?:football|tennis|soccer|sports?|games?|team|tournament|league|boxing|"
+    r"play(?:ed|ing)?|fire|light(?:ing)?|strike|wooden|safety|box(?:es)?|buy|bought)\b", re.I
+)
+
+
+def read_glossary(path):
+    rules = []
+    if not path.is_file():
+        return rules
+    with path.open(encoding="utf-8") as source:
+        for line in source:
+            term, phrase, replacement = line.rstrip("\n").split("\t")
+            target = re.compile(r"\b(?:" + phrase + r")\b", re.I)
+            rules.append((term, target, replacement))
+    return rules
+
+
+def apply_glossary(source, text, rules):
+    # Both arguments still have protected spans masked. Never match against
+    # a user's quoted task description or alter it after restoration.
+    terms = set(re.findall(r"\b[a-z]+\b", source.lower()))
+    if "matches" in terms and (not SEARCH_MATCHES.search(source) or OTHER_MATCHES.search(source)):
+        terms.discard("matches")
+    for term, phrase, replacement in rules:
+        if term not in terms:
+            continue
+
+        def replace(match):
+            value = match.expand(replacement)
+            return value[:1].upper() + value[1:] if match[0][0].isupper() else value
+
+        text = phrase.sub(replace, text)
+    return text
+
+
+class Translator:
+    def __init__(self, language, arguments=()):
+        self.inputs = [arg for arg in arguments if len(arg) > 2 and not NUMBER.fullmatch(arg) and arg not in ACTIONS]
+        self.language = language
+        self.cache = CONFIG / "translations" / "ct2-v3" / language
+        self.glossary = read_glossary(CONFIG / language / "glossary")
+        self.messages = {}
+        try:
+            with (CONFIG / language / "messages").open(encoding="utf-8") as source:
+                self.messages = dict(line.rstrip("\n").split("\t") for line in source)
+        except OSError:
+            pass
+        self.deadline = None
+        self.failed = False
+
+    def path(self, key):
+        import hashlib
+        return self.cache / hashlib.sha256(key.encode()).hexdigest()
+
+    def translate(self, lines):
+        output = list(lines)
+        pending = {}
+
+        def flush():
+            if not pending:
+                return
+            keys = list(pending)
+            try:
+                if self.deadline is None:
+                    self.deadline = time.monotonic() + TRANSLATION_TIMEOUT
+                if self.failed or time.monotonic() >= self.deadline:
+                    return
+                values = request_translation("\n".join(keys), self.language, self.deadline - time.monotonic())
+                if not isinstance(values, list) or len(values) != len(keys):
+                    raise ValueError
+                for key, value in zip(keys, values):
+                    corrected = check_model_output(key, value)
+                    if corrected is None:
+                        continue
+                    # Cache the original output so glossary revisions also
+                    # apply to existing cache entries without rerunning inference.
+                    for index, restore in pending[key]:
+                        output[index] = restore(corrected)
+                    try:
+                        self.cache.mkdir(parents=True, exist_ok=True)
+                        self.path(key).write_text(value, encoding="utf-8")
+                    except OSError:
+                        pass
+            except (OSError, ValueError, subprocess.SubprocessError):
+                self.failed = True
+            finally:
+                pending.clear()
+
+        def check_model_output(key, value):
+            normalized = checked_translation(key, value)
+            if normalized is None:
+                return None
+            return checked_translation(key, apply_glossary(key, normalized, self.glossary))
+
+        for index, line in enumerate(lines):
+            item = template(line)
+            if not item:
+                flush()
+                continue
+            key, restore = item
+            pattern = NUMBER.sub("{}", key)
+            if pattern in self.messages:
+                localized = self.messages[pattern].format(*NUMBER.findall(key))
+                localized = checked_translation(key, localized)
+                if localized is not None:
+                    output[index] = restore(localized)
+                continue
+            if any(arg in key for arg in self.inputs):
+                flush()
+                continue
+            try:
+                value = self.path(key).read_text(encoding="utf-8")
+                corrected = check_model_output(key, value)
+                if corrected is not None:
+                    output[index] = restore(corrected)
+                    continue
+            except (OSError, UnicodeError):
+                pass
+            if key not in pending and len("\n".join([*pending, key]).encode()) > 500:
+                flush()
+            pending.setdefault(key, []).append((index, restore))
+        flush()
+        return output
+
+
+# These labels have no direct counterpart in the argument dictionary.
+INFO_LABELS = {
+    "en": ("Name", "Value", "Date", "Modification", "Virtual tags", "annotations", "blocking", "blocked", "age", "active"),
+    "eo": ("Nomo", "Valoro", "Dato", "Modifo", "Virtualaj etikedoj", "komentoj", "blokanta", "blokita", "aĝo", "aktiva"),
+    "es": ("Nombre", "Valor", "Fecha", "Modificación", "Etiquetas virtuales", "anotaciones", "bloqueo", "bloqueada", "edad", "activa"),
+    "fr": ("Nom", "Valeur", "Date", "Modification", "Étiquettes virtuelles", "annotations", "bloquante", "bloquée", "âge", "active"),
+    "it": ("Nome", "Valore", "Data", "Modifica", "Etichette virtuali", "annotazioni", "bloccante", "bloccata", "età", "attiva"),
+    "ru": ("Имя", "Значение", "Дата", "Изменение", "Виртуальные метки", "аннотации", "блокирует", "заблокирована", "возраст", "активна"),
+}
+
+
+def information(lines, translator):
+    # Work in visible column offsets. Only edit the original spans, keeping
+    # the terminal's styling, value cells, dates and arithmetic intact.
+    labels = dict(zip(INFO_LABELS["en"], INFO_LABELS[translator.language]))
+    for word, field in read_dictionary().items():
+        labels.setdefault(field, word)
+    labels.update({"Entered": labels["entry"].capitalize(),
+                   "Last modified": labels["modified"].capitalize(),
+                   "ID": "ID", "UUID": "UUID"})
+    visible = [COLOR.sub("", line) for line in lines]
+    output = list(lines)
+    edits = []
+    requests = []
+
+    def label(name):
+        if name.startswith("UDA "):
+            field, dot, value = name[4:].partition(".")
+            return "UDA " + labels.get(field, field) + dot + value
+        if name in labels:
+            return labels[name]
+        if name.lower() in labels:
+            return labels[name.lower()].capitalize()
+        requests.append(name)
+        return None
+
+    def field(i, translated):
+        # Use the existing padded first cell before widening the table.
+        edits.append((i, 0, visible[i][:width-1], translated, "fields"))
+
+    section = None
+    width = 0
+    for i, text in enumerate(visible):
+        header = re.fullmatch(r"Name +(Value) *", text)
+        history = re.fullmatch(r"Date +(Modification) *", text)
+        if header or history:
+            match = header or history
+            width = match.start(1)
+            section = "fields" if header else "log"
+            first = text[:width].strip()
+            if header:
+                field(i, labels[first])
+            else:
+                edits.append((i, 0, first, labels[first], None))
+            edits.append((i, width, match[1], labels[match[1]], None))
+        elif not text.strip():
+            if section == "fields":
+                section = "factors"
+            elif section == "log":
+                section = None
+        elif text.startswith("---"):
+            if section == "fields":
+                edits.append((i, 0, "-" * (width - 1), "-" * (width - 1), "fields"))
+        elif section == "fields":
+            name = text[:width].rstrip()
+            if name and not text.startswith(" ") and text[width-1:width] == " ":
+                field(i, label(name))
+            elif not name and len(text) >= width:
+                field(i, "")
+        elif section == "factors":
+            factor = re.fullmatch(r" +(\S.*?) +[-+.\d]+ +\* +[-+.\d]+ += +[-+.\d]+ *", text)
+            if factor:
+                edits.append((i, 0, text[:factor.end(1)], label(factor[1]), "factors"))
+        elif section == "log":
+            message = text[width:].rstrip()
+            # A wrapped entry can contain arbitrary unquoted continuation
+            # lines. Only translate complete messages with balanced quotes.
+            if message.endswith(".") and message.count("'") % 2 == 0:
+                requests.append(message)
+                edits.append((i, width, message, None, None))
+
+    translated = iter(translator.translate(requests))
+    resolved = [(i, pos, old, next(translated) if new is None else new, group)
+                for i, pos, old, new, group in edits]
+    growth = {"fields": 0}
+    for _, _, old, new, group in resolved:
+        if group == "fields":
+            growth[group] = max(growth[group], len(new) - len(old))
+    # Right-to-left edits keep the original offsets valid.
+    for i, pos, old, new, group in reversed(resolved):
+        if group in growth:
+            new = new.ljust(len(old) + growth[group], "-" if old.startswith("---") else " ")
+        raw = output[i]
+        offset = pos
+        for escape in COLOR.finditer(raw):
+            if escape.start() > offset:
+                break
+            offset += len(escape.group())
+        if raw.startswith(old, offset):
+            rest = raw[offset + len(old):]
+            if group == "factors":
+                # Consume label padding first, then indentation. Keep the
+                # calculation and total in their original columns.
+                available = len(rest) - len(rest.lstrip(" "))
+                spare = max(0, available - int(not rest.lstrip(" ").startswith("\033")))
+                pad = min(spare, max(0, len(new) + 4 - len(old)))
+                new = new.rjust(len(old) + pad)
+                rest = rest[pad:]
+            output[i] = raw[:offset] + new + rest
+    # Do not turn terminal padding into an extra wrapped line.
+    for i, raw in enumerate(output):
+        extra = len(COLOR.sub("", raw)) - len(visible[i])
+        if extra > 0:
+            padding = re.search(r" +(?=(?:\033\[[0-9;]*m)*$)", raw)
+            if padding:
+                output[i] = raw[:padding.start()] + raw[min(padding.end(), padding.start()+extra):]
+            elif raw.startswith("---") and raw.endswith("-" * extra):
+                output[i] = raw[:-extra]
+    return output
+
+
+def report_lines(lines, mode, language):
+    # Translate labels only in known positions. Never run a replacement
+    # across arbitrary rows (a project could itself be called "December").
+    with (CONFIG / language / "reports").open(encoding="utf-8") as source:
+        words = dict(line.rstrip("\n").split("\t") for line in source)
+    names = "January February March April May June July August September October November December"
+    months = {name: words[name] for name in names.split()}
+    short = {name[:3]: value for name, value in months.items()}
+    history = ("Year", "Month", "Number Added/Completed/Deleted", "Added", "Completed", "Deleted", "Net")
+    summary = ("Project", "Remaining", "Avg age", "Complete")
+
+    def cells(raw, names):
+        for word in names:
+            if word in raw:
+                raw = raw.replace(word, words[word].ljust(len(word)), 1)
+        return raw
+
+    def render(raw):
+        visible = COLOR.sub("", raw)
+        text = visible.strip()
+        if mode == "summary":
+            if re.fullmatch(r"Project +Remaining +Avg age +Complete +0% +100%", text):
+                return cells(raw, summary)
+            if re.match(r"^\(none\) +\d+ +", text):
+                return cells(raw, ["(none)"])
+            count = re.fullmatch(r"(\d+) projects?", text)
+            if count:
+                n = int(count[1])
+                noun = words["project" if n == 1 else "projects"]
+                if language == "ru" and n % 100 not in range(11, 15):
+                    if n % 10 == 1:
+                        noun = words["project"]
+                    elif n % 10 in (2, 3, 4):
+                        noun = "проекта"
+                return re.sub(r"projects?", noun, raw, count=1)
+        elif mode == "history":
+            if text.startswith("Year "):
+                return cells(raw, history)
+            if text.startswith("Legend:"):
+                for word in ("Legend", "Added", "Completed", "Deleted"):
+                    raw = raw.replace(word, words[word])
+                return raw
+            if text.startswith("Average "):
+                return cells(raw, ("Average",))
+            match = re.match(r"^(?:\d{4} +| +)([A-Za-z]+) +", visible)
+            if match and match[1] in months:
+                return cells(raw, [match[1]])
+        elif mode == "burndown":
+            if text.endswith(" Burndown") and text in words:
+                title = words[text]
+                offset = max(0, len(visible) - len(visible.lstrip()) + (len(text) - len(title)) // 2)
+                return " " * offset + raw.lstrip().replace(text, title)
+            if "|" in text and text.split()[-1] in ("Done", "Pending", "Started"):
+                word = text.split()[-1]
+                # Borrow spaces from the gap beside the plot for longer labels.
+                extra = max(0, len(words[word]) - len(word))
+                if extra:
+                    raw = re.sub(r" {"+str(extra)+r"}(?= +(?:[.+X]|\033))", "", raw, count=1)
+                return raw.replace(word, words[word])
+            for word in ("Net Fix Rate", "Estimated completion"):
+                if text.startswith(word + ":"):
+                    raw = re.sub(word + r": +", lambda m: (words[word] + ": ").ljust(len(m[0])), raw)
+                    return raw.replace("No convergence", words["No convergence"])
+            if text in words:
+                return raw.replace(text, words[text])
+            if text and all(part in short for part in text.split()):
+                return re.sub(r"[A-Z][a-z]{2}", lambda m: short[m.group()], raw)
+        return raw
+
+    return [render(line) for line in lines]
+
+
+def run_with_translation(arguments, translator, translate_stdout):
+    import errno
+    import os
+    import selectors
+    import tty
+    import fcntl
+    import termios
+    from contextlib import ExitStack
+
+    # Keep line buffering and terminal detection. stdin stays on the real tty.
+    with ExitStack() as stack:
+        selector = stack.enter_context(selectors.DefaultSelector())
+        streams = {}
+        for name, target in (("stdout", sys.stdout), ("stderr", sys.stderr)):
+            if name == "stdout" and not translate_stdout:
+                continue
+            if target.isatty():
+                master, slave = os.openpty()
+                stack.callback(os.close, master)
+                tty.setraw(slave)
+                size = fcntl.ioctl(target.fileno(), termios.TIOCGWINSZ, bytes(8))
+                fcntl.ioctl(slave, termios.TIOCSWINSZ, size)
+                streams[name] = stack.enter_context(os.fdopen(slave, "wb"))
+                selector.register(master, selectors.EVENT_READ, target.buffer)
+
+        with subprocess.Popen(["task", *arguments], **streams) as child:
+            for stream in streams.values():
+                stream.close()
+            partial = set()
+            report = bytearray()
+            while selector.get_map():
+                for key, _ in selector.select():
+                    try:
+                        chunk = os.read(key.fd, 65536)
+                    except OSError as error:
+                        if error.errno != errno.EIO:
+                            raise
+                        chunk = b""
+                    if translate_stdout in ("info", "summary", "history", "burndown") and key.data is sys.stdout.buffer:
+                        if chunk:
+                            report.extend(chunk)
+                            continue
+                        lines = report.decode("utf-8", "surrogateescape").split("\n")
+                        if translate_stdout == "info":
+                            rendered = information(lines, translator)
+                        else:
+                            try:
+                                rendered = report_lines(lines, translate_stdout, translator.language)
+                            except OSError:
+                                rendered = lines
+                        key.data.write("\n".join(rendered).encode("utf-8", "surrogateescape"))
+                        key.data.flush()
+                    if not chunk:
+                        selector.unregister(key.fd)
+                        continue
+                    # Forward unterminated prompts immediately, including any
+                    # continuation in the next read, without inspecting them.
+                    lines = chunk.decode("utf-8", "surrogateescape").split("\n")
+                    start = int(key.fd in partial)
+                    if lines[-1]:
+                        partial.add(key.fd)
+                    else:
+                        partial.discard(key.fd)
+                    if start < len(lines) - 1:
+                        lines[start:-1] = translator.translate(lines[start:-1])
+                    key.data.write("\n".join(lines).encode("utf-8", "surrogateescape"))
+                    key.data.flush()
+            return child.wait()
+
+
 def main(arguments):
     if not (CONFIG / "taskrc").is_file():
         sys.exit(f"TaskLocale configuration is missing at {CONFIG / 'taskrc'}. See the installation instructions.")
@@ -77,6 +586,11 @@ def main(arguments):
             if dictionary is None:
                 dictionary = read_dictionary()
             arguments[index] = translate_argument(argument, dictionary)
+    language = (CONFIG / "locale").resolve().name
+    if language in {"eo", "es", "fr", "it", "ru"}:
+        translate_stdout = sys.stdout.isatty() and stdout_mode(arguments)
+        if sys.stderr.isatty() or translate_stdout:
+            return run_with_translation(arguments, Translator(language, arguments), translate_stdout)
     return subprocess.run(["task", *arguments]).returncode
 
 

@@ -1,0 +1,31 @@
+Created task {}.	Se creó la tarea {}.
+Completed task {} {}.	Se completó la tarea {} {}.
+Task {} completed.	Se completó la tarea {}.
+Completed {} tasks.	Se completaron {} tareas.
+Deleting task {} {}.	Eliminando la tarea {} {}.
+Deleted {} task.	Se eliminó {} tarea.
+Deleted {} tasks.	Se eliminaron {} tareas.
+Modifying task {} {}.	Modificando la tarea {} {}.
+Modified {} task.	Se modificó {} tarea.
+Modified {} tasks.	Se modificaron {} tareas.
+Started task {} {}.	Se inició la tarea {} {}.
+Started {} task.	Se inició {} tarea.
+Started {} tasks.	Se iniciaron {} tareas.
+Stopping task {} {}.	Deteniendo la tarea {} {}.
+Stopped {} task.	Se detuvo {} tarea.
+Stopped {} tasks.	Se detuvieron {} tareas.
+Annotated {} task.	Se añadió una anotación a {} tarea.
+Annotated {} tasks.	Se añadió una anotación a {} tareas.
+Found annotation {} and deleted it.	Se encontró y eliminó la anotación {}.
+Denotated {} task.	Se eliminó la anotación de {} tarea.
+Denotated {} tasks.	Se eliminó la anotación de {} tareas.
+Tag {} added.	Se añadió la etiqueta {}.
+Tag {} removed.	Se quitó la etiqueta {}.
+Description set to {}.	Se estableció la descripción {}.
+Project set to {}.	Se estableció el proyecto {}.
+Annotation of {} added.	Se añadió la anotación {}.
+Annotation of {} removed.	Se eliminó la anotación {}.
+Annotation {} deleted.	Se eliminó la anotación {}.
+Tag {} deleted.	Se eliminó la etiqueta {}.
+Dependency on {} added.	Se añadió una dependencia de {}.
+Dependency on {} deleted.	Se eliminó la dependencia de {}.

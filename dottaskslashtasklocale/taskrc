@@ -6,3 +6,6 @@ include ~/.task/tasklocale/locale/taskrc
 
 # Disable abbreviations, since Taskwarrior's support for them is mostly limited to English anyway.
 abbreviation.minimum=99
+
+# Keep the conventional short form available with abbreviations disabled.
+alias.info=information

@@ -1,0 +1,32 @@
+Created task {}.	Tâche {} créée.
+Completed task {} {}.	Tâche {} {} terminée.
+Completed {} task.	{} tâche terminée.
+Completed {} tasks.	{} tâches terminées.
+Deleting task {} {}.	Suppression de la tâche {} {}.
+Deleted {} task.	{} tâche supprimée.
+Deleted {} tasks.	{} tâches supprimées.
+Modifying task {} {}.	Modification de la tâche {} {}.
+Modified {} task.	{} tâche modifiée.
+Modified {} tasks.	{} tâches modifiées.
+Starting task {} {}.	Démarrage de la tâche {} {}.
+Started task {} {}.	Tâche {} {} démarrée.
+Started {} task.	{} tâche démarrée.
+Started {} tasks.	{} tâches démarrées.
+Stopping task {} {}.	Arrêt de la tâche {} {}.
+Stopped {} task.	{} tâche arrêtée.
+Stopped {} tasks.	{} tâches arrêtées.
+Annotating task {} {}.	Ajout d’une annotation à la tâche {} {}.
+Annotated {} task.	{} tâche annotée.
+Annotated {} tasks.	{} tâches annotées.
+Found annotation {} and deleted it.	Annotation {} trouvée et supprimée.
+Denotated {} task.	Annotation supprimée pour {} tâche.
+Denotated {} tasks.	Annotation supprimée pour {} tâches.
+Description set to {}.	Description définie sur {}.
+Project set to {}.	Projet défini sur {}.
+Project changed from {} to {}.	Projet modifié de {} à {}.
+Dependency on {} added.	Dépendance envers {} ajoutée.
+Dependency on {} deleted.	Dépendance envers {} supprimée.
+Status set to {}.	Statut défini sur {}.
+Status changed from {} to {}.	Statut passé de {} à {}.
+No matches were found.	Aucune correspondance trouvée.
+The filter returned no matches.	Le filtre n’a trouvé aucune correspondance.

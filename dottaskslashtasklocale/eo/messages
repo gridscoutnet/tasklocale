@@ -1,0 +1,38 @@
+No tasks specified.	Neniuj taskoj specifitaj.
+Created task {}.	Tasko {} kreita.
+Completed task {} {}.	Tasko {} {} finita.
+Task {} completed.	Tasko {} finita.
+Completed {} tasks.	{} taskoj finitaj.
+Deleting task {} {}.	Forigante taskon {} {}.
+Deleted {} task.	{} tasko forigita.
+Deleted {} tasks.	{} taskoj forigitaj.
+Modifying task {} {}.	Modifante taskon {} {}.
+No tasks modified.	Neniu tasko modifita.
+No changes made.	Neniu ŝanĝo farita.
+Starting task {} {}.	Ekante taskon {} {}.
+Started task {} {}.	Tasko {} {} ekita.
+Started {} task.	{} tasko ekita.
+Started {} tasks.	{} taskoj ekitaj.
+Stopping task {} {}.	Haltigante taskon {} {}.
+Stopped {} task.	{} tasko haltigita.
+Stopped {} tasks.	{} taskoj haltigitaj.
+Annotating task {} {}.	Aldonante komenton al tasko {} {}.
+Annotated {} tasks.	Komento aldonita al {} taskoj.
+Found annotation {} and deleted it.	Komento {} trovita kaj forigita.
+Denotated {} task.	Komento forigita de {} tasko.
+Denotated {} tasks.	Komento forigita de {} taskoj.
+Tag {} added.	Etikedo {} aldonita.
+Tag {} removed.	Etikedo {} forigita.
+Description set to {}.	Priskribo agordita al {}.
+Project set to {}.	Projekto agordita al {}.
+Project changed from {} to {}.	Projekto ŝanĝita de {} al {}.
+Annotation of {} added.	Komento {} aldonita.
+Annotation of {} removed.	Komento {} forigita.
+Elapsed time: {} seconds.	Pasis {} sekundoj.
+Annotation {} deleted.	Komento {} forigita.
+Tag {} deleted.	Etikedo {} forigita.
+Dependency on {} added.	Dependeco de {} aldonita.
+Dependency on {} deleted.	Dependeco de {} forigita.
+Status set to {}.	Stato agordita al {}.
+Status changed from {} to {}.	Stato ŝanĝita de {} al {}.
+No matching tasks were found.	Neniuj kongruaj taskoj trovitaj.

@@ -1,0 +1,39 @@
+Project	Проект
+Remaining	Осталось
+Avg age	Ср. воз
+Complete	Готово
+(none)	(нет)
+project	проект
+projects	проектов
+Year	Год
+Month	Мес.
+Added	Доб.
+Completed	Выполнено
+Deleted	Удалено
+Net	Итог
+Average	Среднее
+Number Added/Completed/Deleted	Добавлено/выполнено/удалено
+Legend	Легенда
+Daily Burndown	Остаток задач по дням
+Weekly Burndown	Остаток задач по неделям
+Monthly Burndown	Остаток задач по месяцам
+Annual Burndown	Остаток задач по годам
+Done	Готово
+Started	В работе
+Pending	Ожидают
+Net Fix Rate	Чистый темп
+Estimated completion	Прогноз завершения
+No convergence	Нет сходимости
+January	янв
+February	фев
+March	мар
+April	апр
+May	май
+June	июн
+July	июл
+August	авг
+September	сен
+October	окт
+November	ноя
+December	дек
+Terminal window too small to draw a graph.	Окно слишком мало для графика.
