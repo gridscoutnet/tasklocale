@@ -307,6 +307,23 @@ def apply_glossary(source, text, rules):
     return text
 
 
+def spanish_progress(line):
+    # Taskwarrior emits the change notice and the progress on one line.
+    # Keep both project names literal, even if they contain digits.
+    plain = COLOR.sub("", line).strip()
+    match = re.fullmatch(
+        r"(?:(?:The project ('.+?') has changed\.) +)?Project ('.+?') is "
+        r"(\d+(?:[.,]\d+)?)% complete \((\d+)(?: of (\d+))? tasks? remaining\)\.", plain)
+    if not match or plain not in line:
+        return None
+    changed, project, percent, count, total = match.groups()
+    notice = f"El proyecto {changed} ha cambiado. " if changed else ""
+    remaining = f"Queda {count} tarea" if count == "1" else f"Quedan {count} tareas"
+    if total:
+        remaining += f" de un total de {total}"
+    return line.replace(plain, f"{notice}El proyecto {project} está completado al {percent} %. {remaining}.")
+
+
 class Translator:
     def __init__(self, language, arguments=()):
         self.inputs = [arg for arg in arguments if len(arg) > 2 and not NUMBER.fullmatch(arg)
@@ -369,6 +386,11 @@ class Translator:
             return checked_translation(key, apply_glossary(key, normalized, self.glossary))
 
         for index, line in enumerate(lines):
+            if self.language == "es":
+                progress = spanish_progress(line)
+                if progress:
+                    output[index] = progress
+                    continue
             item = template(line)
             if not item:
                 flush()
@@ -487,8 +509,15 @@ def information(lines, translator):
             if re.match(r"^(Project|Tags?) ", message) and "'" not in message:
                 continue
             if message.endswith(".") and message.count("'") % 2 == 0:
+                if re.fullmatch(r"Status (?:set to '[a-z]+'|changed from '[a-z]+' to '[a-z]+')\.", message):
+                    def status_value(match):
+                        key = match[1].upper()
+                        if key in ("PENDING", "COMPLETED", "DELETED", "RECURRING", "WAITING", "ITERATIVE"):
+                            return "'" + words[key].lower() + "'"
+                        return match[0]
+                    message = re.sub(r"'([a-z]+)'", status_value, message)
                 requests.append(message)
-                edits.append((i, width, message, None, None))
+                edits.append((i, width, text[width:].rstrip(), None, None))
 
     translated = iter(translator.translate(requests))
     resolved = [(i, pos, old, next(translated) if new is None else new, group)
@@ -553,7 +582,8 @@ def report_lines(lines, mode, language):
     def cells(raw, names):
         for word in names:
             if word in raw:
-                raw = raw.replace(word, words[word].ljust(len(word)), 1)
+                align = str.rjust if word in ("Added", "Completed", "Deleted", "Net") else str.ljust
+                raw = raw.replace(word, align(words[word], len(word)), 1)
         return raw
 
     def render(raw):
@@ -606,7 +636,29 @@ def report_lines(lines, mode, language):
                 return re.sub(r"[A-Z][a-z]{2}", lambda m: short[m.group()], raw)
         return raw
 
-    return [render(line) for line in lines]
+    result = [render(line) for line in lines]
+    if mode == "history":
+        for i, line in enumerate(lines):
+            header = COLOR.sub("", line).rstrip()
+            if header.startswith("Year ") and header.endswith(" Net"):
+                widen_count(result, i, len(header), len(words["Net"]) - 3)
+                break
+    return result
+
+
+def widen_count(lines, header, width, extra):
+    """Keep the last numeric cell right-aligned when its heading grows."""
+    if extra <= 0:
+        return
+    for i in range(header + 1, len(lines)):
+        text = COLOR.sub("", lines[i]).rstrip()
+        if len(text) != width:
+            continue
+        match = re.search(r"(?:^| )(-+|[+-]?\d+)$", text)
+        if match:
+            value = match[1]
+            padding = "-" if value.startswith("--") else " "
+            lines[i] = replace_visible(lines[i], match.start(1), value, padding * extra + value)
 
 
 def structured_output(lines, mode, translator):
@@ -672,6 +724,8 @@ def structured_output(lines, mode, translator):
     }
     if mode in headers and header.startswith(headers[mode][0] + " "):
         cells(first, headers[mode])
+        if mode == "projects" and header.rstrip().endswith(" Tasks"):
+            widen_count(output, first, len(header.rstrip()), len(words["Tasks"]) - len("Tasks"))
     days = {}
     for key in ("Su Mo Tu We Th Fr Sa", "Sun Mon Tue Wed Thu Fri Sat"):
         days.update(zip(key.split(), words[key].split()))

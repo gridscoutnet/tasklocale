@@ -5,23 +5,25 @@ command names, report names, field names, and predefined values such as
 statuses, dates, and days of the week. See localized column headings in 17 built-in
 reports, including `next`, `list`, and `minimal`.
 
-For example, in Spanish, add a task due tomorrow and show the next tasks
-in the `casa` project.
-
-```sh
-tarea agrega proyecto:casa vence:mañana -- Comprar pan
-tarea proyecto:casa próximas
-```
+In Spanish, add a task due tomorrow and check what to do next.
 
 ```text
-ID Edad Proyecto Vencimiento Descripción Urg
--- ---- -------- ----------- ----------- ----
- 1    - casa            9h   Comprar pan 9.62
+$ tarea agrega proyecto:casa +compras vence:mañana -- Comprar pan
+El proyecto 'casa' ha cambiado. El proyecto 'casa' está completado al 0 %. Queda 1 tarea.
+Se creó la tarea 1.
+
+$ tarea próximas
+ID Edad Proyecto Etiqueta Vencimiento Descripción Urg
+-- ---- -------- -------- ----------- ----------- ----
+ 1    - casa     compras         8h   Comprar pan 10.4
+
+1 tarea
 ```
 
+See [more terminal sessions](#terminal-sessions) for examples in all five languages.
+
 Here, `agrega` means `add`, `próximas` selects the `next` report, and
-`vence:mañana` means `due:tomorrow`. Project names, tags (including virtual
-tags), and task descriptions keep their original spelling.
+`vence:mañana` means `due:tomorrow`.
 
 ## Languages
 
@@ -89,11 +91,133 @@ If you customize a report’s columns, set `report.<name>.labels` after the
 TaskLocale include in your Taskwarrior configuration so the headings match
 your layout.
 
+## What remains unlocalized
+
+* **Virtual tags** keep their Taskwarrior names, such as `PENDING`,
+  `OVERDUE`, and `TODAY`, so you can use them directly in filters.
+* **Your data** keeps its original spelling, including descriptions,
+  annotations, project names, and tags.
+* **Machine-readable output** such as JSON exports keeps Taskwarrior’s
+  field names and values so scripts can read it unchanged.
+
+You can type filters in your language. For example, TaskLocale accepts
+`estado:pendiente` in Spanish. When Taskwarrior displays that filter,
+TaskLocale preserves the native form `status:pending` so you can copy
+it into a `task` command.
+
+## Terminal sessions
+
+Each session starts with an empty task database. These examples show
+Taskwarrior 3.6.0 with color disabled. Dates, ages, and urgency scores vary.
+Setup notices are omitted.
+
+### Spanish
+
+Change the due date of the task from the opening example and inspect
+the modification log. Only the log portion of the information report is shown.
+
+```text
+$ tarea 1 modifica vence:hoy
+Modificando la tarea 1 'Comprar pan'.
+Se modificó 1 tarea.
+El proyecto 'casa' está completado al 0 %. Queda 1 tarea.
+
+$ tarea 1 información
+
+Fecha                Modificación
+------------------- ----------------------------------------------------------------
+2026-12-16 15:18:21 Se estableció la descripción 'Comprar pan'.
+                    Se fijó el vencimiento para el '2026-12-17 00:00:00'.
+                    Se registró la tarea el '2026-12-16 15:18:21'.
+                    Se estableció el proyecto 'casa'.
+                    Se añadió la etiqueta 'compras'.
+                    Se estableció el estado 'pendiente'.
+                    El vencimiento cambió del '2026-12-17 00:00:00' al '2026-12-16 00:00:00'.
+```
+
+Check project counts and monthly activity, then complete the task.
+
+```text
+$ tarea proyectos
+Proy.   Tareas
+------- ------
+casa         1
+
+1 proyecto (1 tarea)
+
+$ tarea historial
+Año  Mes      Altas    Hechas   Bajas Neto
+2026 dic          1         0       0    1
+
+     Media        1         0       0    1
+
+$ tarea 1 termina
+Se completó la tarea 1 'Comprar pan'.
+Se completó 1 tarea.
+El proyecto 'casa' ha cambiado. El proyecto 'casa' está completado al 100 %. Quedan 0 tareas de un total de 1.
+```
+
+### Esperanto
+
+```text
+$ tasko kreu limo:morgaŭ -- Aĉeti panon
+Tasko 1 kreita.
+
+$ tasko listo
+ID Aĝo  Datlimo    Priskribo       Urĝ
+-- ---- ---------- --------------- ----
+ 1 1s   2026-12-17 Aĉeti panon     8.63
+
+1 tasko
+```
+
+### French
+
+```text
+$ tâche ajoute échéance:demain -- Acheter du pain
+Tâche 1 créée.
+
+$ tâche minimale
+ID Description
+-- -------------------
+ 1 Acheter du pain
+
+1 tâche
+```
+
+### Italian
+
+```text
+$ dafare aggiungi scadenza:domani -- Comprare il pane
+Attività 1 creata.
+
+$ dafare elenco
+ID Età Scadenza   Descrizione          Urg
+-- --- ---------- -------------------- ----
+ 1   - 2026-12-17 Comprare il pane     8.63
+
+1 attività
+```
+
+### Russian
+
+```text
+$ задача добавь срок:завтра -- Купить хлеб
+Создана задача 1.
+
+$ задача список
+ИД Возраст Срок       Описание        Срочн
+-- ------- ---------- --------------- -----
+ 1       - 2026-12-17 Купить хлеб      8.63
+
+1 задача
+```
+
 ## Other messages
 
 TaskLocale translates some Taskwarrior messages offline. If translation
 fails or takes more than two seconds, the original English remains.
-Filters and command examples are preserved. Cached messages may contain
+Command examples are preserved. Cached messages may contain
 personal information. Clear them by removing `~/.task/tasklocale/translations/`.
 
 ## Testing

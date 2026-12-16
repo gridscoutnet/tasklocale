@@ -165,6 +165,55 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(mode(["1", "done"]), "action")
             link.unlink()
 
+    def test_spanish_progress_and_log(self):
+        pack = Path("dottaskslashtasklocale/es").resolve()
+        for name in ("es", "locale"):
+            (self.root / name).symlink_to(pack)
+        translator = self.module["Translator"]("es")
+        progress = translator.translate([
+            "The project 'casa2' has changed.  Project 'casa2' is 0% complete (1 task remaining).",
+            "Project 'pending' is 100% complete (0 of 1 tasks remaining).",
+        ])
+        self.assertEqual(progress, [
+            "El proyecto 'casa2' ha cambiado. El proyecto 'casa2' está completado al 0 %. Queda 1 tarea.",
+            "El proyecto 'pending' está completado al 100 %. Quedan 0 tareas de un total de 1.",
+        ])
+        messages = ["Due set to '2026-12-17 00:00:00'.",
+                    "Due changed from '2026-12-17' to '2026-12-18'.", "Due deleted.",
+                    "Status set to 'pending'.", "Status changed from 'pending' to 'completed'.",
+                    "Project set to 'pending'.", "Tag 'pending' added."]
+        lines = ["Date                Modification"] + [" " * 20 + m for m in messages]
+        log = self.module["information"](lines, translator)
+        self.assertEqual([line.strip() for line in log[1:]], [
+            "Se fijó el vencimiento para el '2026-12-17 00:00:00'.",
+            "El vencimiento cambió del '2026-12-17' al '2026-12-18'.",
+            "Se eliminó la fecha de vencimiento.",
+            "Se estableció el estado 'pendiente'.",
+            "El estado cambió de 'pendiente' a 'completada'.",
+            "Se estableció el proyecto 'pending'.", "Se añadió la etiqueta 'pending'."])
+        self.assertNotIn(",Marca", (pack / "taskrc").read_text())
+        self.api.assert_not_called()
+
+    def test_spanish_report_alignment(self):
+        (self.root / "es").symlink_to(Path("dottaskslashtasklocale/es").resolve())
+        t = self.module["Translator"]("es")
+        projects = ["Project Tasks", "------- -----", "casa        2"]
+        history = ["Year Month    Added Completed Deleted Net", "2026 December     3         1       0   2",
+                   "     Average      3         1       0   2"]
+        for color in (False, True):
+            def style(rows):
+                if not color:
+                    return rows
+                return [re.sub(r"\S+", lambda m: "\033[4m" + m[0] + "\033[0m", row) for row in rows]
+            def plain(rows):
+                return [self.module["COLOR"].sub("", row) for row in rows]
+            self.assertEqual(plain(self.module["structured_output"](style(projects), "projects", t)),
+                             ["Proy.   Tareas", "------- ------", "casa         2"])
+            self.assertEqual(plain(self.module["report_lines"](style(history), "history", "es")),
+                             ["Año  Mes      Altas    Hechas   Bajas Neto",
+                              "2026 dic          3         1       0    2",
+                              "     Media        3         1       0    2"])
+
     def test_information_cells(self):
         (self.root / "locale").symlink_to(Path("dottaskslashtasklocale/fr").resolve())
         lines = [
@@ -328,7 +377,10 @@ class TranslationTests(unittest.TestCase):
                 ]:
                     lines = [header, row, "", "3 tasks, 1 shown", ""]
                     result = render(lines, mode, t)
-                    self.assertEqual(result[1], row)
+                    if mode == "projects":
+                        self.assertEqual(result[1], "December" + "3".rjust(len(result[0]) - 8))
+                    else:
+                        self.assertEqual(result[1], row)
                     self.assertNotIn("shown", result[3])
                 link.unlink()
         self.api.assert_not_called()

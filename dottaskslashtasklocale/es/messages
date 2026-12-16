@@ -29,3 +29,9 @@ Annotation {} deleted.	Se eliminó la anotación {}.
 Tag {} deleted.	Se eliminó la etiqueta {}.
 Dependency on {} added.	Se añadió una dependencia de {}.
 Dependency on {} deleted.	Se eliminó la dependencia de {}.
+Due set to {}.	Se fijó el vencimiento para el {}.
+Due changed from {} to {}.	El vencimiento cambió del {} al {}.
+Due deleted.	Se eliminó la fecha de vencimiento.
+Entry set to {}.	Se registró la tarea el {}.
+Status set to {}.	Se estableció el estado {}.
+Status changed from {} to {}.	El estado cambió de {} a {}.

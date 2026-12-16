@@ -34,3 +34,4 @@ Tag {} deleted.	Удалена метка {}.
 Status set to {}.	Установлен статус {}.
 The filter returned no matches.	По фильтру ничего не найдено.
 This task has no annotations.	У этой задачи нет примечаний.
+Status changed from {} to {}.	Статус изменён с {} на {}.
