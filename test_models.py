@@ -30,10 +30,12 @@ class ModelTests(unittest.TestCase):
                 self.assertIn("'private 33'", result[6])
                 self.assertIn("79ea7921-9aab-45fe-ae61-a788ecb81587", result[-1])
                 for src, dst in zip(lines, result):
-                    self.assertEqual(module["tokens"](src), module["tokens"](dst), (src, dst))
+                    self.assertEqual(module["tokens"](src, radix_equivalent=True),
+                                     module["tokens"](dst, radix_equivalent=True), (src, dst))
                 decimals = ["Elapsed time: 0.50 seconds.", "Elapsed time: 60.77 seconds."]
                 translated = translator.translate(decimals)
                 for src, dst in zip(decimals, translated):
                     self.assertNotEqual(src, dst)
-                    self.assertEqual(module["tokens"](src), module["tokens"](dst))
+                    self.assertEqual(module["tokens"](src, radix_equivalent=True),
+                                     module["tokens"](dst, radix_equivalent=True))
                 print(language, sum(a != b for a, b in zip(lines, result)), "changed of", len(lines))

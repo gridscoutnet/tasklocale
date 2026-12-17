@@ -370,14 +370,14 @@ class TranslationTests(unittest.TestCase):
         source = ["Elapsed time: 0.50 seconds.", "Value -60,77 and +.25e-2."]
         self.api.side_effect = lambda *args: ["Tiempo transcurrido: 0,50 segundos.",
                                              "Valores +,25e-2 y -60.77."]
-        expected = ["Tiempo transcurrido: 0.50 segundos.", "Valores +.25e-2 y -60,77."]
+        expected = ["Tiempo transcurrido: 0,50 segundos.", "Valores +,25e-2 y -60.77."]
         self.assertEqual(self.module["Translator"]("es").translate(source), expected)
         self.api.assert_called_once()
 
     def test_decimal_duplicates_and_private_text(self):
         source = ["From 2.50 to 2.50 for 'amount 0,2'.", "Value 2.50, again 2.50."]
         self.api.side_effect = lambda *args: ["Pour 999 de 2,50 à 2.50.", "Valeur 2,50."]
-        self.assertEqual(self.translate(source), ["Pour 'amount 0,2' de 2.50 à 2.50.", source[1]])
+        self.assertEqual(self.translate(source), ["Pour 'amount 0,2' de 2,50 à 2.50.", source[1]])
 
     def test_literal_tags_and_projects(self):
         for lang in ("eo", "es", "fr", "it", "ru"):

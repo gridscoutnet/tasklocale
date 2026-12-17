@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # TaskLocale: A localized wrapper for Taskwarrior, ©2018 Jeremy John Reeder
 
-from collections import Counter
 import re
 import subprocess
 import sys
@@ -152,7 +151,7 @@ def stdout_mode(arguments):
 
 COLOR = re.compile(r"\033\[[0-9;]*m")
 TRANSLATION_TIMEOUT = 2
-# Keep spelling, signs, precision and multiplicity. Word order may change.
+# Keep digits, signs, precision and multiplicity. Word order and radix marks may change.
 NUMBER = re.compile(r"[+−-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)(?:[eE][+-]?\d+)?")
 PRIVATE = re.compile(
     r"\033\[[0-9;]*m[^\033]*\033\[(?:0)?m|"
@@ -197,25 +196,21 @@ def literal_line(text):
         r"(?:task(?:locale|o)?|t[aâ]che|dafare|tarea|задача|zadacha|man)\s)", outside, re.I))
 
 
-def tokens(text):
-    return sorted(NUMBER.findall(text))
+def tokens(text, *, radix_equivalent=False):
+    values = NUMBER.findall(text)
+    if radix_equivalent:
+        values = [value.replace(",", ".") if value.count(",") + value.count(".") == 1 else value
+                  for value in values]
+    return sorted(values)
 
 
 def checked_translation(source, text):
-    """Accept a decimal mark change only if the original spelling can be restored."""
+    """Validate numeric content while keeping the model's radix marks."""
     if not isinstance(text, str) or not text.isprintable() or not any(ch.isalpha() for ch in text):
         return None
-    originals = Counter(NUMBER.findall(source))
-
-    def restore(match):
-        value = match.group()
-        if not originals[value] and value.count(".") + value.count(",") == 1:
-            value = value.replace(",", ".") if "," in value else value.replace(".", ",")
-        originals[value] -= 1
-        return value
-
-    restored = NUMBER.sub(restore, text)
-    return None if any(originals.values()) else restored
+    if tokens(source, radix_equivalent=True) != tokens(text, radix_equivalent=True):
+        return None
+    return text
 
 
 def template(line, allow_question=False):
@@ -252,7 +247,7 @@ def template(line, allow_question=False):
 
     def restore(result):
         text = NUMBER.sub(lambda m: values.get(m.group(), m.group()), result)
-        if tokens(text) != tokens(plain):
+        if tokens(text, radix_equivalent=True) != tokens(plain, radix_equivalent=True):
             return line
         return line[:start] + text + line[start + len(plain):]
 
@@ -379,10 +374,9 @@ class Translator:
                 pending.clear()
 
         def check_model_output(key, value):
-            normalized = checked_translation(key, value)
-            if normalized is None:
+            if checked_translation(key, value) is None:
                 return None
-            return checked_translation(key, apply_glossary(key, normalized, self.glossary))
+            return checked_translation(key, apply_glossary(key, value, self.glossary))
 
         for index, line in enumerate(lines):
             if self.language == "es":
