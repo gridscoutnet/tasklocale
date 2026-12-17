@@ -107,10 +107,6 @@ it into a `task` command.
 
 ## Terminal sessions
 
-Each session starts with an empty task database. These examples show
-Taskwarrior 3.6.0 with color disabled. Dates, ages, and urgency scores vary.
-Setup notices are omitted.
-
 ### Spanish
 
 Change the due date of the task from the opening example and inspect
