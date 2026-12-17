@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 
@@ -217,9 +218,9 @@ def checked_translation(source, text):
     return None if any(originals.values()) else restored
 
 
-def template(line):
+def template(line, allow_question=False):
     plain = COLOR.sub("", line).strip()
-    if not plain or not plain.isprintable() or plain.endswith("?") or literal_line(plain):
+    if not plain or not plain.isprintable() or (plain.endswith("?") and not allow_question) or literal_line(plain):
         return None
     # Leave outer color alone. Treat a separately styled value within a
     # diagnostic as one literal, including its opening and closing codes.
@@ -337,8 +338,24 @@ class Translator:
         except OSError:
             pass
         self.enabled = not (CONFIG / "translation-disabled").exists()
-        self.deadline = None
+        self.remaining = TRANSLATION_TIMEOUT
+        self.prompt_labels = {}
         self.failed = False
+
+    def model(self, keys):
+        if not self.enabled or self.failed or self.remaining <= 0:
+            return None
+        started = time.monotonic()
+        try:
+            values = request_translation("\n".join(keys), self.language, self.remaining)
+            if not isinstance(values, list) or len(values) != len(keys):
+                raise ValueError
+            return values
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.failed = True
+            return None
+        finally:
+            self.remaining -= time.monotonic() - started
 
     def translate(self, lines):
         output = list(lines)
@@ -349,21 +366,15 @@ class Translator:
                 return
             keys = list(pending)
             try:
-                if self.deadline is None:
-                    self.deadline = time.monotonic() + TRANSLATION_TIMEOUT
-                if self.failed or time.monotonic() >= self.deadline:
+                values = self.model(keys)
+                if values is None:
                     return
-                values = request_translation("\n".join(keys), self.language, self.deadline - time.monotonic())
-                if not isinstance(values, list) or len(values) != len(keys):
-                    raise ValueError
                 for key, value in zip(keys, values):
                     corrected = check_model_output(key, value)
                     if corrected is None:
                         continue
                     for index, restore in pending[key]:
                         output[index] = restore(corrected)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                self.failed = True
             finally:
                 pending.clear()
 
@@ -927,16 +938,73 @@ def reference_table(output, plain, mode, words, translator):
     return [line for line in output if line is not None]
 
 
+# Taskwarrior's confirmation protocol presents these canonical replies.
+CONFIRMATION = re.compile(r"(.*\?) \((yes/no(?:/all/quit)?|y/n)\)[ \t]*$")
+REPLY_CONTEXT = {
+    "yes": "Yes",
+    "no": "Do not confirm",
+    "all": "Every task",
+    "quit": "Stop",
+}
+REPLY_LABEL = re.compile(r"[^\W\d_]+(?:[ ’'-][^\W\d_]+)*")
+
+
+def reply_key(value):
+    return unicodedata.normalize("NFC", value.strip().casefold())
+
+
+def localized_prompt(line, translator):
+    match = CONFIRMATION.fullmatch(COLOR.sub("", line))
+    if match is None:
+        return None
+    question, choices = match.groups()
+    choices = ["yes", "no"] if choices == "y/n" else choices.split("/")
+    missing = [choice for choice in choices if choice not in translator.prompt_labels]
+    item = template(question, allow_question=True)
+    keys = ([item[0]] if item else []) + [REPLY_CONTEXT[choice] for choice in missing]
+    values = translator.model(keys) if keys else None
+    if values is not None:
+        if item:
+            value = checked_translation(item[0], values[0])
+            if value is not None:
+                question = item[1](value)
+        for choice, value in zip(missing, values[int(item is not None):]):
+            label = unicodedata.normalize("NFC", value.strip().rstrip(".!?").lower()) if isinstance(value, str) else ""
+            translator.prompt_labels[choice] = (label if len(label) <= 20 and len(label.split()) <= 2
+                                                and REPLY_LABEL.fullmatch(label) else choice)
+    labels = [translator.prompt_labels.get(choice, choice) for choice in choices]
+    if labels == choices and question == match[1]:
+        return None
+    replies = {}
+    for number, (choice, label) in enumerate(zip(choices, labels), 1):
+        label_key = reply_key(label)
+        for key in {choice, choice[0], label_key, label_key[0]}:
+            replies.setdefault(key, set()).add(choice)
+        replies[str(number)] = {choice}
+    options = [
+        f"{number}:{label}" if any(len(replies[initial]) > 1
+                                   for initial in (choice[0], reply_key(label)[0])) else label
+        for number, (choice, label) in enumerate(zip(choices, labels), 1)
+    ]
+    return f"{question} ({' / '.join(options)}) ", replies
+
+
 def run_with_translation(arguments, translator, translate_stdout):
     import errno
     import os
     import selectors
+    import select
     import tty
     import fcntl
     import termios
     from contextlib import ExitStack
 
-    # Keep line buffering and terminal detection. stdin stays on the real tty.
+    # Leave editor sessions on the real tty so full-screen editors can manage it.
+    proxy_input = bool(translate_stdout and sys.stdin.isatty() and translator.enabled)
+    if proxy_input:
+        aliases = dict(pack_aliases())
+        proxy_input = not any(aliases.get(arg, arg) == "edit" for arg in arguments)
+    # Keep line buffering and terminal detection for the child output.
     with ExitStack() as stack:
         selector = stack.enter_context(selectors.DefaultSelector())
         streams = {}
@@ -952,25 +1020,85 @@ def run_with_translation(arguments, translator, translate_stdout):
                 streams[name] = stack.enter_context(os.fdopen(slave, "wb"))
                 selector.register(master, selectors.EVENT_READ, target.buffer)
 
-        with subprocess.Popen(["task", *arguments], **streams) as child:
+        with subprocess.Popen(["task", *arguments], **streams,
+                              **({"stdin": subprocess.PIPE} if proxy_input else {})) as child:
+            prompt = None
+            if proxy_input:
+                selector.register(sys.stdin, selectors.EVENT_READ)
             for stream in streams.values():
                 stream.close()
             partial = set()
             report = bytearray()
-            while selector.get_map():
-                for key, _ in selector.select():
+            while len(selector.get_map()) > int(proxy_input and not child.stdin.closed):
+                for key, _ in sorted(selector.select(), key=lambda event: event[0].fileobj is sys.stdin):
+                    if key.fileobj is sys.stdin:
+                        reply = os.read(key.fd, 4096)
+                        if not reply:
+                            selector.unregister(sys.stdin)
+                            child.stdin.close()
+                            continue
+                        if prompt is not None:
+                            display, replies = prompt
+                            choices = replies.get(reply_key(reply.decode("utf-8", "replace")), set())
+                            if len(choices) != 1:
+                                sys.stdout.write("\a" + display)
+                                sys.stdout.flush()
+                                continue
+                            reply = (next(iter(choices)) + "\n").encode()
+                            prompt = None
+                        try:
+                            child.stdin.write(reply)
+                            child.stdin.flush()
+                        except BrokenPipeError:
+                            selector.unregister(sys.stdin)
+                            try:
+                                child.stdin.close()
+                            except BrokenPipeError:
+                                pass
+                        continue
                     try:
                         chunk = os.read(key.fd, 65536)
                     except OSError as error:
                         if error.errno != errno.EIO:
                             raise
                         chunk = b""
+                    if proxy_input and chunk and key.data is sys.stdout.buffer:
+                        # A prompt can straddle reads and has no terminating newline.
+                        # Briefly collect continuations before rendering the partial line.
+                        while not chunk.endswith(b"\n") and len(chunk) < 65536 and select.select([key.fd], [], [], 0.02)[0]:
+                            try:
+                                continuation = os.read(key.fd, 65536)
+                            except OSError as error:
+                                if error.errno != errno.EIO:
+                                    raise
+                                break
+                            if not continuation:
+                                break
+                            chunk += continuation
+                        prefix, _, tail = chunk.rpartition(b"\n")
+                        tail_text = tail.decode("utf-8", "surrogateescape")
+                        localized = localized_prompt(tail_text, translator)
+                        if localized is not None:
+                            prompt = localized
+                            key.data.write(report)
+                            report.clear()
+                            if prefix:
+                                if translate_stdout == "action":
+                                    lines = prefix.decode("utf-8", "surrogateescape").split("\n")
+                                    first = int(key.fd in partial)
+                                    lines[first:] = translator.translate(lines[first:])
+                                    prefix = "\n".join(lines).encode("utf-8", "surrogateescape")
+                                key.data.write(prefix + b"\n")
+                            partial.discard(key.fd)
+                            key.data.write(prompt[0].encode("utf-8"))
+                            key.data.flush()
+                            continue
                     if translate_stdout and translate_stdout != "action" and key.data is sys.stdout.buffer:
                         if chunk:
                             report.extend(chunk)
                             # A confirmation can precede any report, e.g. when
                             # Taskwarrior offers to create a configuration file.
-                            if report.rstrip().endswith((b"?", b"(yes/no)", b"(y/n)")):
+                            if report.rstrip().endswith((b"?", b"(yes/no)", b"(yes/no/all/quit)", b"(y/n)")):
                                 key.data.write(report)
                                 key.data.flush()
                                 report.clear()

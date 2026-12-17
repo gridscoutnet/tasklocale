@@ -26,6 +26,39 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(self.api.call_count, 2)
         self.assertFalse((self.root / "translations").exists())
 
+    def test_prompt_replies_with_colliding_initials(self):
+        self.api.side_effect = None
+        self.api.return_value = ["Modifier la tâche 1 999 ?", "Oui", "Non", "Tout", "Terminer"]
+        translator = self.module["Translator"]("fr")
+        display, replies = self.module["localized_prompt"](
+            "Modify task 1 'private task'? (yes/no/all/quit) ", translator)
+        self.assertIn("'private task'", display)
+        self.assertTrue(display.endswith("(oui / non / 3:tout / 4:terminer) "))
+        self.assertEqual(replies["t"], {"all", "quit"})
+        self.assertEqual(replies["tout"], {"all"})
+        self.assertEqual(replies["4"], {"quit"})
+        self.assertEqual(replies["o"], {"yes"})
+        self.assertEqual(replies["1"], {"yes"})
+        self.assertEqual(replies["2"], {"no"})
+
+        translator.prompt_labels["yes"] = "affirmatif"
+        display, replies = self.module["localized_prompt"](
+            "Modify task 1 'private task'? (yes/no/all/quit) ", translator)
+        self.assertTrue(display.endswith("(1:affirmatif / non / 3:tout / 4:terminer) "))
+        self.assertEqual(replies["a"], {"yes", "all"})
+        self.assertNotIn("private task", self.api.call_args.args[0])
+        self.assertIsNone(self.module["localized_prompt"]("Press Enter to continue", translator))
+
+    def test_prompt_replies_normalize_accents(self):
+        self.api.side_effect = None
+        self.api.return_value = ["¿Modificar la tarea?", "Si\u0301", "No"]
+        translator = self.module["Translator"]("es")
+        display, replies = self.module["localized_prompt"]("Modify task? (yes/no) ", translator)
+        key = self.module["reply_key"]
+        self.assertTrue(display.endswith("(sí / no) "))
+        self.assertEqual(replies[key(" SI\u0301 ")], {"yes"})
+        self.assertNotIn(key("si"), replies)
+
     def test_boundaries(self):
         self.translate(["Created task 1.", "", "No matches."])
         self.assertEqual(self.api.call_count, 2)

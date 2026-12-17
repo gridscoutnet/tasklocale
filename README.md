@@ -218,6 +218,13 @@ budget stay in English. In live-model tests across all five languages,
 translation averaged under 200 milliseconds per Taskwarrior command.
 Command examples are preserved.
 
+TaskLocale can translate standard terminal confirmations and their choices on
+the fly. Reply in English or the active language using a full choice, a unique
+initial, or its position (starting at 1). Ambiguous choices show their numbers.
+Replies ignore case and preserve accents. Other prompts, including editor
+sessions, use Taskwarrior’s own interaction. Time spent waiting for a reply
+does not count toward the translation budget.
+
 ## Testing
 
 Run `python3 -m unittest`. To include live model tests, install all five
