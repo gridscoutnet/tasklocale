@@ -4,7 +4,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import ANY, Mock, call, patch
 
 
 class TranslationTests(unittest.TestCase):
@@ -17,13 +17,14 @@ class TranslationTests(unittest.TestCase):
         self.module["main"].__globals__.update(CONFIG=self.root, request_translation=self.api)
         self.translate = self.module["Translator"]("fr").translate
 
-    def test_batch_and_cache(self):
+    def test_batch_deduplicates_without_persisting(self):
         uuid = "79ea7921-9aab-45fe-ae61-a788ecb81587"
-        lines = [f"Completed task 1 'secret {uuid}'.", "Completed 1 task.", uuid, "\u001b[0m"]
+        lines = [f"Completed task 1 'secret {uuid}'.", "Completed 1 task.", "Completed 1 task.", uuid, "\u001b[0m"]
         self.assertEqual(self.translate(lines), [s.replace("task", "tâche") for s in lines])
         self.api.assert_called_once_with("Completed task 1 999.\nCompleted 1 task.", "fr", ANY)
         self.assertEqual(self.module["Translator"]("fr").translate(["Completed 1 task."]), ["Completed 1 tâche."])
-        self.assertEqual(self.api.call_count, 1)
+        self.assertEqual(self.api.call_count, 2)
+        self.assertFalse((self.root / "translations").exists())
 
     def test_boundaries(self):
         self.translate(["Created task 1.", "", "No matches."])
@@ -100,7 +101,7 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(report.read(), b"Private report\n" * 4)
             os.set_blocking(master, False)
             self.assertEqual(os.read(master, 4096).decode(), "No tâche found.\n" * 4)
-        self.api.assert_called_once_with("No task found.", "fr", ANY)
+        self.assertEqual(self.api.call_args_list, [call("No task found.", "fr", ANY)] * 4)
 
     def test_numeric_fidelity(self):
         for original, changed in [("123", "1234"), ("-3", "3"), ("+7", "7"),
@@ -124,15 +125,6 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(self.translate([line]), [
             "De 79ea7921-9aab-45fe-ae61-a788ecb81587 vers 23 pour 'private 78' tâche 999."])
         self.api.assert_called_once_with("Moved task 999 998 from 997 to 23.", "fr", ANY)
-
-    def test_cache_revalidation(self):
-        instance = self.module["Translator"]("fr")
-        line = "Created task 55."
-        path = instance.path(line)
-        path.parent.mkdir(parents=True)
-        path.write_text("Tâche 555.")
-        self.assertEqual(instance.translate([line]), ["Created tâche 55."])
-        self.api.assert_called_once_with(line, "fr", ANY)
 
     def test_absent_runtime(self):
         self.api.side_effect = self.module["request_translation"]
@@ -326,26 +318,24 @@ class TranslationTests(unittest.TestCase):
             rules = self.module["read_glossary"](Path("dottaskslashtasklocale", lang, "glossary"))
             self.assertEqual(self.module["apply_glossary"](source, original, rules), expected)
 
-    def test_glossary_and_cached_output(self):
+    def test_glossary_and_model_output(self):
         lang = self.root / "fr"
         lang.mkdir()
         source = "Found 3 matches in '3 allumettes'."
         self.api.side_effect = lambda *args: ["Trouvé 3 allumettes dans 999."]
         self.assertEqual(self.translate([source]), ["Trouvé 3 allumettes dans '3 allumettes'."])
         (lang / "glossary").write_text("matches\tallumettes\tcorrespondances\n")
-        cached = self.module["Translator"]("fr")
-        self.assertEqual(cached.translate([source]), ["Trouvé 3 correspondances dans '3 allumettes'."])
-        self.api.assert_called_once()
-        cached.glossary = [("matches", re.compile("allumettes"), "4 résultats")]
-        self.assertEqual(cached.translate([source]), [source])
+        translator = self.module["Translator"]("fr")
+        self.assertEqual(translator.translate([source]), ["Trouvé 3 correspondances dans '3 allumettes'."])
+        translator.glossary = [("matches", re.compile("allumettes"), "4 résultats")]
+        self.assertEqual(translator.translate([source]), [source])
 
-    def test_decimal_separator_and_cache(self):
+    def test_decimal_separator(self):
         source = ["Elapsed time: 0.50 seconds.", "Value -60,77 and +.25e-2."]
         self.api.side_effect = lambda *args: ["Tiempo transcurrido: 0,50 segundos.",
                                              "Valores +,25e-2 y -60.77."]
         expected = ["Tiempo transcurrido: 0.50 segundos.", "Valores +.25e-2 y -60,77."]
-        for _ in range(2):
-            self.assertEqual(self.module["Translator"]("es").translate(source), expected)
+        self.assertEqual(self.module["Translator"]("es").translate(source), expected)
         self.api.assert_called_once()
 
     def test_decimal_duplicates_and_private_text(self):

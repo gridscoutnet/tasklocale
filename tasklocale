@@ -329,7 +329,6 @@ class Translator:
         self.inputs = [arg for arg in arguments if len(arg) > 2 and not NUMBER.fullmatch(arg)
                        and arg not in ACTIONS and arg not in TABLES]
         self.language = language
-        self.cache = CONFIG / "translations" / "ct2-v3" / language
         self.glossary = read_glossary(CONFIG / language / "glossary")
         self.messages = {}
         try:
@@ -340,10 +339,6 @@ class Translator:
         self.enabled = not (CONFIG / "translation-disabled").exists()
         self.deadline = None
         self.failed = False
-
-    def path(self, key):
-        import hashlib
-        return self.cache / hashlib.sha256(key.encode()).hexdigest()
 
     def translate(self, lines):
         output = list(lines)
@@ -365,15 +360,8 @@ class Translator:
                     corrected = check_model_output(key, value)
                     if corrected is None:
                         continue
-                    # Cache the original output so glossary revisions also
-                    # apply to existing cache entries without rerunning inference.
                     for index, restore in pending[key]:
                         output[index] = restore(corrected)
-                    try:
-                        self.cache.mkdir(parents=True, exist_ok=True)
-                        self.path(key).write_text(value, encoding="utf-8")
-                    except OSError:
-                        pass
             except (OSError, ValueError, subprocess.SubprocessError):
                 self.failed = True
             finally:
@@ -408,14 +396,6 @@ class Translator:
             if any(arg in key for arg in self.inputs):
                 flush()
                 continue
-            try:
-                value = self.path(key).read_text(encoding="utf-8")
-                corrected = check_model_output(key, value)
-                if corrected is not None:
-                    output[index] = restore(corrected)
-                    continue
-            except (OSError, UnicodeError):
-                pass
             pending.setdefault(key, []).append((index, restore))
         flush()
         return output
