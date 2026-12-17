@@ -22,6 +22,16 @@ EXAMPLES = {
 
 
 class InputTests(unittest.TestCase):
+    def test_french_today_aliases(self):
+        translate = runpy.run_path(str(ROOT / "tasklocale"))["translate_argument"]
+        terms = dict(row.split("\t") for row in (PACKS / "fr" / "columns").read_text().splitlines())
+        for alias in ("aujourdhui", "hui"):
+            with self.subTest(alias=alias):
+                self.assertEqual(translate(f"échéance:{alias}", terms), "due:today")
+        for spelling in ("aujourd'hui", "aujourd’hui"):
+            with self.subTest(spelling=spelling):
+                self.assertEqual(translate(f"échéance:{spelling}", terms), f"due:{spelling}")
+
     def test_pack_terms(self):
         translate = runpy.run_path(str(ROOT / "tasklocale"))["translate_argument"]
         for lang, (_, _, due, pending, project, _, _, _) in EXAMPLES.items():
