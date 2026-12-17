@@ -976,16 +976,16 @@ def localized_prompt(line, translator):
     if labels == choices and question == match[1]:
         return None
     replies = {}
-    for number, (choice, label) in enumerate(zip(choices, labels), 1):
+    for choice, label in zip(choices, labels):
         label_key = reply_key(label)
         for key in {choice, choice[0], label_key, label_key[0]}:
             replies.setdefault(key, set()).add(choice)
-        replies[str(number)] = {choice}
-    options = [
-        f"{number}:{label}" if any(len(replies[initial]) > 1
-                                   for initial in (choice[0], reply_key(label)[0])) else label
-        for number, (choice, label) in enumerate(zip(choices, labels), 1)
-    ]
+    options = []
+    for number, (choice, label) in enumerate(zip(choices, labels), 1):
+        if any(len(replies[initial]) > 1 for initial in (choice[0], reply_key(label)[0])):
+            replies[str(number)] = {choice}
+            label = f"{number}:{label}"
+        options.append(label)
     return f"{question} ({' / '.join(options)}) ", replies
 
 

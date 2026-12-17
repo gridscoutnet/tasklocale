@@ -38,14 +38,17 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(replies["tout"], {"all"})
         self.assertEqual(replies["4"], {"quit"})
         self.assertEqual(replies["o"], {"yes"})
-        self.assertEqual(replies["1"], {"yes"})
-        self.assertEqual(replies["2"], {"no"})
+        self.assertNotIn("1", replies)
+        self.assertNotIn("2", replies)
+        self.assertEqual(replies["3"], {"all"})
 
         translator.prompt_labels["yes"] = "affirmatif"
         display, replies = self.module["localized_prompt"](
             "Modify task 1 'private task'? (yes/no/all/quit) ", translator)
         self.assertTrue(display.endswith("(1:affirmatif / non / 3:tout / 4:terminer) "))
         self.assertEqual(replies["a"], {"yes", "all"})
+        self.assertEqual(replies["1"], {"yes"})
+        self.assertNotIn("2", replies)
         self.assertNotIn("private task", self.api.call_args.args[0])
         self.assertIsNone(self.module["localized_prompt"]("Press Enter to continue", translator))
 

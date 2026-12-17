@@ -220,7 +220,8 @@ Command examples are preserved.
 
 TaskLocale can translate standard terminal confirmations and their choices on
 the fly. Reply in English or the active language using a full choice, a unique
-initial, or its position (starting at 1). Ambiguous choices show their numbers.
+initial, or a displayed number. Choices with ambiguous initials show their
+original positions, counting from 1.
 Replies ignore case and preserve accents. Other prompts, including editor
 sessions, use Taskwarrior’s own interaction. Time spent waiting for a reply
 does not count toward the translation budget.
