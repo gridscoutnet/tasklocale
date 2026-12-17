@@ -317,6 +317,7 @@ class TranslationTests(unittest.TestCase):
                 translator = self.module["Translator"](lang)
                 rows = (self.root / lang / "messages").read_text(encoding="utf-8").splitlines()
                 self.assertEqual(len(translator.messages), len(rows), "duplicate message pattern")
+                self.assertIn("Completed {} task.", translator.messages)
                 for english, localized in translator.messages.items():
                     values = list(range(731, 731 + english.count("{}")))
                     self.assertEqual(localized.count("{}"), len(values))

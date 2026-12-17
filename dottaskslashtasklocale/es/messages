@@ -1,6 +1,7 @@
 Created task {}.	Se creó la tarea {}.
 Completed task {} {}.	Se completó la tarea {} {}.
 Task {} completed.	Se completó la tarea {}.
+Completed {} task.	Se completó {} tarea.
 Completed {} tasks.	Se completaron {} tareas.
 Deleting task {} {}.	Eliminando la tarea {} {}.
 Deleted {} task.	Se eliminó {} tarea.
