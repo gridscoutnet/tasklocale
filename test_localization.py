@@ -201,8 +201,8 @@ class InstallerTests(unittest.TestCase):
             with self.subTest(lang=lang):
                 self.install(lang, "--no-translation")
                 wrapper = self.bin / EXAMPLES[lang][0]
-                two_choices = f"({' / '.join(labels[:2])}) "
-                four_choices = f"({' / '.join(labels)}) "
+                two_choices = f"({'/'.join(labels[:2])}) "
+                four_choices = f"({'/'.join(labels)}) "
 
                 self.invoke(wrapper, "add", "first")
                 self.invoke(wrapper, "add", "second")
@@ -248,7 +248,7 @@ class InstallerTests(unittest.TestCase):
             "yes\tда\tda\nno\tнет\tnet\nall\tвсе\tvse\nquit\tвыход\tvykhod\n")
         self.invoke(wrapper, "add", "first")
         self.invoke(wrapper, "add", "second")
-        marker = "(да [da] / нет [net] / все [vse] / выход [vykhod]) "
+        marker = "(да [da]/нет [net]/все [vse]/выход [vykhod]) "
         code, output = interact(wrapper, ["1,2", "delete"], marker, ["v", "В", "vy"])
         self.assertEqual(code, 1, output)
         self.assertEqual(output.count(marker), 3)

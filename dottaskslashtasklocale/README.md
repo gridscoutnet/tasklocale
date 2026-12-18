@@ -98,6 +98,10 @@ choices share an initial, ensure a longer prefix can distinguish them.
 English words and initials are valid only where they match a localized
 spelling under the same rules.
 
+Prefer single-word choices and alternate spellings. Prompts use compact
+slash separators, with spaces around the slashes when an offered spelling
+contains multiple words.
+
 ## Adding a language
 
 Use an existing pack as a template, following the language inclusion

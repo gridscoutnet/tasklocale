@@ -34,7 +34,7 @@ class TranslationTests(unittest.TestCase):
         display, replies = self.module["localized_prompt"](
             "Modify task 1 'private task'? (yes/no/all/quit) ", translator)
         self.assertIn("'private task'", display)
-        self.assertTrue(display.endswith("(oui / non / tout / quitter) "))
+        self.assertTrue(display.endswith("(oui/non/tout/quitter) "))
         self.assertEqual(replies["q"], "quit")
         self.assertEqual(replies["quit"], "quit")
         self.assertEqual(replies["no"], "no")
@@ -96,7 +96,7 @@ class TranslationTests(unittest.TestCase):
                         display, replies = prompt(f"Modify task? ({choices}) ", translator)
                         available = list(choices_and_aliases) if choices.endswith("quit") else ["yes", "no"]
                         self.assertTrue(display.endswith(
-                            f"({' / '.join(displays[lang][:len(available)])}) "))
+                            f"({'/'.join(displays[lang][:len(available)])}) "))
                         self.assertTrue(display.startswith("Translated question?" if mode == "enabled"
                                                            else "Modify task?"))
                         prefixes = {}
@@ -136,7 +136,7 @@ class TranslationTests(unittest.TestCase):
         prompt = self.module["localized_prompt"]
         translator = self.module["Translator"]("ru")
         display, replies = prompt("Modify task? (yes/no/all/quit) ", translator)
-        self.assertTrue(display.endswith("(да [da] / нет [net] / все [vse] / выход [vykhod]) "))
+        self.assertTrue(display.endswith("(да [da]/нет [net]/все [vse]/выход [vykhod]) "))
         for prefix in ("в", "v", "3", "4"):
             self.assertNotIn(prefix, replies)
         for prefix in ("вс", "vs", "все", "vse"):
@@ -155,6 +155,25 @@ class TranslationTests(unittest.TestCase):
         _, replies = prompt("Modify task? (yes/no) ", translator)
         self.assertEqual(replies["да"], "yes")
         self.assertEqual(replies["da"], "yes")
+
+    def test_prompt_spacing_with_multiword_choices(self):
+        (self.root / "fr").mkdir()
+        (self.root / "translation-disabled").touch()
+        path = self.root / "fr" / "replies"
+        path.write_text("yes\toui\nno\tnon\nall\ttoutes les tâches\nquit\tquitter\n")
+        translator = self.module["Translator"]("fr")
+        prompt = self.module["localized_prompt"]
+        display, _ = prompt("Modify task? (yes/no) ", translator)
+        self.assertTrue(display.endswith("(oui/non) "))
+        display, replies = prompt("Modify task? (yes/no/all/quit) ", translator)
+        self.assertTrue(display.endswith("(oui / non / toutes les tâches / quitter) "))
+        self.assertEqual(replies["toutes les"], "all")
+
+        path.write_text("yes\toui\tbien sûr\nno\tnon\nall\ttout\nquit\tquitter\n")
+        translator = self.module["Translator"]("fr")
+        display, replies = prompt("Modify task? (yes/no) ", translator)
+        self.assertTrue(display.endswith("(oui [bien sûr] / non) "))
+        self.assertEqual(replies["bien s"], "yes")
 
     def test_incomplete_prompt_choices(self):
         (self.root / "ru").mkdir()
