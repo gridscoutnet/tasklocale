@@ -218,19 +218,22 @@ budget stay in English. In live-model tests across all five languages,
 translation averaged under 200 milliseconds per Taskwarrior command.
 Command examples are preserved.
 
-TaskLocale can translate standard terminal confirmations and their choices on
-the fly. Reply in English or the active language using a full choice, a unique
-initial, or a displayed number. Choices with ambiguous initials show their
-original positions, counting from 1.
-Replies ignore case and preserve accents. Other prompts, including editor
-sessions, use Taskwarrior’s own interaction. Time spent waiting for a reply
-does not count toward the translation budget.
+TaskLocale uses fixed choices for standard terminal confirmations, even
+when machine translation is disabled or unavailable. Reply with a displayed
+word or its initial, ignoring case. The full English words `yes`, `no`,
+`all`, and `quit` are also accepted when offered. Single-letter replies
+must match a displayed spelling.
 
-Russian confirmations display both Cyrillic and Latin spellings. For yes, use
-`да`, `д`, `da`, or `d`; for no, `нет`, `н`, `net`, or `n`;
-for all, `все`, `в`, `vse`, or `v`; and for quit, `прервать`, `п`,
-`prervat`, or `p`. English replies also work. These choices are available
-even when machine translation is disabled or unavailable.
+| Language | Yes | No | All | Quit |
+|---|---|---|---|---|
+| Esperanto | jes | ne | ĉiuj, cxiuj, ciuj | haltu |
+| French | oui | non | tout | quitter |
+| Italian | sì, si | no | tutto | esci |
+| Russian | да, da | нет, net | все, vse | прервать, prervat |
+| Spanish | sí, si | no | todo | interrumpir |
+
+Other prompts, including editor sessions, use Taskwarrior’s own interaction.
+Time spent waiting for a reply does not count toward the translation budget.
 
 ## Testing
 

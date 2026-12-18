@@ -334,15 +334,7 @@ class Translator:
             pass
         self.enabled = not (CONFIG / "translation-disabled").exists()
         self.remaining = TRANSLATION_TIMEOUT
-        self.prompt_labels = {}
-        self.prompt_spellings = {}
-        try:
-            with (CONFIG / language / "replies").open(encoding="utf-8") as source:
-                for line in source:
-                    choice, *spellings = line.rstrip("\n").split("\t")
-                    self.prompt_spellings[choice] = spellings
-        except FileNotFoundError:
-            pass
+        self.prompt_labels, self.prompt_replies = read_prompt_choices(language)
         self.failed = False
 
     def model(self, keys):
@@ -942,60 +934,54 @@ def reference_table(output, plain, mode, words, translator):
 
 # Taskwarrior's confirmation protocol presents these canonical replies.
 CONFIRMATION = re.compile(r"(.*\?) \((yes/no(?:/all/quit)?|y/n)\)[ \t]*$")
-REPLY_CONTEXT = {
-    "yes": "Yes",
-    "no": "Do not confirm",
-    "all": "Every task",
-    "quit": "Stop",
-}
-REPLY_LABEL = re.compile(r"[^\W\d_]+(?:[ ’'-][^\W\d_]+)*")
+CONFIRMATION_CHOICES = {"yes", "no", "all", "quit"}
 
 
 def reply_key(value):
     return unicodedata.normalize("NFC", value.strip().casefold())
 
 
+def read_prompt_choices(language):
+    labels = {}
+    replies = {}
+    path = CONFIG / language / "replies"
+    try:
+        with path.open(encoding="utf-8") as source:
+            for line in source:
+                choice, *spellings = line.rstrip("\n").split("\t")
+                keys = {reply_key(spelling) for spelling in spellings}
+                if choice not in CONFIRMATION_CHOICES or choice in labels or not keys or "" in keys:
+                    raise ValueError(f"Invalid confirmation choice in {path}: {line.strip()}")
+                labels[choice] = spellings[0]
+                if len(spellings) > 1:
+                    labels[choice] += f" [{', '.join(spellings[1:])}]"
+                # Only the localized spellings contribute reply initials.
+                keys.update({key[0] for key in keys})
+                keys.add(choice)
+                for key in keys:
+                    if replies.setdefault(key, choice) != choice:
+                        raise ValueError(f"Ambiguous confirmation reply {key!r} in {path}")
+    except FileNotFoundError:
+        return {}, {}
+    if labels.keys() != CONFIRMATION_CHOICES:
+        raise ValueError(f"Incomplete confirmation choices in {path}")
+    return labels, replies
+
+
 def localized_prompt(line, translator):
     match = CONFIRMATION.fullmatch(COLOR.sub("", line))
-    if match is None:
+    if match is None or not translator.prompt_labels:
         return None
     question, choices = match.groups()
     choices = ["yes", "no"] if choices == "y/n" else choices.split("/")
-    missing = [choice for choice in choices
-               if choice not in translator.prompt_labels and choice not in translator.prompt_spellings]
     item = template(question, allow_question=True)
-    keys = ([item[0]] if item else []) + [REPLY_CONTEXT[choice] for choice in missing]
-    values = translator.model(keys) if keys else None
+    values = translator.model([item[0]]) if item else None
     if values is not None:
-        if item:
-            value = checked_translation(item[0], values[0])
-            if value is not None:
-                question = item[1](value)
-        for choice, value in zip(missing, values[int(item is not None):]):
-            label = unicodedata.normalize("NFC", value.strip().rstrip(".!?").lower()) if isinstance(value, str) else ""
-            translator.prompt_labels[choice] = (label if len(label) <= 20 and len(label.split()) <= 2
-                                                and REPLY_LABEL.fullmatch(label) else choice)
-    spellings = [translator.prompt_spellings.get(choice, [translator.prompt_labels.get(choice, choice)])
-                 for choice in choices]
-    if spellings == [[choice] for choice in choices] and question == match[1]:
-        return None
-    replies = {}
-    choice_keys = []
-    for choice, labels in zip(choices, spellings):
-        keys = {reply_key(label) for label in [choice, *labels]}
-        keys.update({key[0] for key in keys})
-        choice_keys.append(keys)
-        for key in keys:
-            replies.setdefault(key, set()).add(choice)
-    options = []
-    for number, (choice, labels, keys) in enumerate(zip(choices, spellings, choice_keys), 1):
-        label = labels[0]
-        if len(labels) > 1:
-            label += f" [{', '.join(labels[1:])}]"
-        if any(len(replies[key]) > 1 for key in keys):
-            replies[str(number)] = {choice}
-            label = f"{number}:{label}"
-        options.append(label)
+        value = checked_translation(item[0], values[0])
+        if value is not None:
+            question = item[1](value)
+    replies = {key: choice for key, choice in translator.prompt_replies.items() if choice in choices}
+    options = [translator.prompt_labels[choice] for choice in choices]
     return f"{question} ({' / '.join(options)}) ", replies
 
 
@@ -1010,8 +996,7 @@ def run_with_translation(arguments, translator, translate_stdout):
     from contextlib import ExitStack
 
     # Leave editor sessions on the real tty so full-screen editors can manage it.
-    proxy_input = bool(translate_stdout and sys.stdin.isatty()
-                       and (translator.enabled or translator.prompt_spellings))
+    proxy_input = bool(translate_stdout and sys.stdin.isatty() and translator.prompt_labels)
     if proxy_input:
         aliases = dict(pack_aliases())
         proxy_input = not any(aliases.get(arg, arg) == "edit" for arg in arguments)
@@ -1050,12 +1035,12 @@ def run_with_translation(arguments, translator, translate_stdout):
                             continue
                         if prompt is not None:
                             display, replies = prompt
-                            choices = replies.get(reply_key(reply.decode("utf-8", "replace")), set())
-                            if len(choices) != 1:
+                            choice = replies.get(reply_key(reply.decode("utf-8", "replace")))
+                            if choice is None:
                                 sys.stdout.write("\a" + display)
                                 sys.stdout.flush()
                                 continue
-                            reply = (next(iter(choices)) + "\n").encode()
+                            reply = (choice + "\n").encode()
                             prompt = None
                         try:
                             child.stdin.write(reply)

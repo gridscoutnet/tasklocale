@@ -142,20 +142,26 @@ class InstallerTests(unittest.TestCase):
         api.assert_not_called()
 
     @unittest.skipUnless(shutil.which("task"), "Taskwarrior required")
-    def test_russian_terminal_confirmations(self):
+    def test_terminal_confirmations(self):
         import errno
         import pty
         import select
         import sys
         import time
 
-        self.install("ru", "--no-translation")
         self.rc.write_text(self.rc.read_text().replace("confirmation=off", "confirmation=on"))
-        wrapper = self.bin / "zadacha"
-        two_choices = "(да [da] / нет [net]) "
-        four_choices = "(да [da] / нет [net] / все [vse] / прервать [prervat]) "
+        runtime = self.config / "translator/bin"
+        runtime.mkdir(parents=True)
+        (runtime / "python").symlink_to(sys.executable)
+        examples = {
+            "eo": (("jes", "ne", "ĉiuj [cxiuj, ciuj]", "haltu"), "NE", "h", "J", "CXIUJ"),
+            "es": (("sí [si]", "no", "todo", "interrumpir"), "N", "i", "SI", "T"),
+            "fr": (("oui", "non", "tout", "quitter"), "N", "Q", "O", "T"),
+            "it": (("sì [si]", "no", "tutto", "esci"), "N", "e", "SÌ", "T"),
+            "ru": (("да [da]", "нет [net]", "все [vse]", "прервать [prervat]"), "NET", "п", "Д", "VSE"),
+        }
 
-        def interact(arguments, marker, responses):
+        def interact(wrapper, arguments, marker, responses):
             master, slave = pty.openpty()
             process = subprocess.Popen([wrapper, *arguments], env=self.env, cwd=self.home,
                                        stdin=slave, stdout=slave, stderr=slave)
@@ -191,34 +197,43 @@ class InstallerTests(unittest.TestCase):
                     process.wait()
                 os.close(master)
 
-        self.invoke(wrapper, "add", "first")
-        self.invoke(wrapper, "add", "second")
-        code, output = interact(["1", "удали"], two_choices, ["дa", "NET"])
-        self.assertEqual(code, 1, output)
-        self.assertEqual(output.count(two_choices), 2)
-        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
-        code, output = interact(["1,2", "удали"], four_choices, ["прервать"])
-        self.assertEqual(code, 1, output)
-        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+        for lang, (labels, no, quit, yes, all_tasks) in examples.items():
+            with self.subTest(lang=lang):
+                self.install(lang, "--no-translation")
+                wrapper = self.bin / EXAMPLES[lang][0]
+                two_choices = f"({' / '.join(labels[:2])}) "
+                four_choices = f"({' / '.join(labels)}) "
 
-        # Exercise the enabled path with a deterministic local model response.
-        runtime = self.config / "translator/bin"
-        runtime.mkdir(parents=True)
-        (runtime / "python").symlink_to(sys.executable)
-        (self.config / "translate.py").write_text(
-            "import json, sys\n"
-            "json.dump([line.replace('Delete task', 'Удалить задачу') "
-            "for line in json.load(sys.stdin)], sys.stdout)\n"
-        )
-        (self.config / "translation-disabled").unlink()
-        code, output = interact(["1", "удали"], two_choices, ["Д"])
-        self.assertEqual(code, 0, output)
-        self.assertIn("Удалить задачу", output)
-        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "1")
-        self.invoke(wrapper, "add", "third")
-        code, output = interact(["1,2", "удали"], four_choices, ["VSE"])
-        self.assertEqual(code, 0, output)
-        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
+                self.invoke(wrapper, "add", "first")
+                self.invoke(wrapper, "add", "second")
+                responses = ["y", "дa", no] if lang == "ru" else ["y", no]
+                code, output = interact(wrapper, ["1", "delete"], two_choices, responses)
+                self.assertEqual(code, 1, output)
+                self.assertEqual(output.count(two_choices), len(responses))
+                self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+                responses = ["a", quit] if lang == "fr" else ["a", "q", quit]
+                code, output = interact(wrapper, ["1,2", "delete"], four_choices, responses)
+                self.assertEqual(code, 1, output)
+                self.assertEqual(output.count(four_choices), len(responses))
+                self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+
+                # Exercise the enabled path with a deterministic local model response.
+                (self.config / "translate.py").write_text(
+                    "import json, sys\n"
+                    "json.dump([line.replace('Delete task', 'Localized delete') "
+                    "for line in json.load(sys.stdin)], sys.stdout)\n"
+                )
+                (self.config / "translation-disabled").unlink()
+                code, output = interact(wrapper, ["1", "delete"], two_choices, ["Y", yes])
+                self.assertEqual(code, 0, output)
+                self.assertEqual(output.count(two_choices), 2)
+                self.assertIn("Localized delete", output)
+                self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "1")
+                self.invoke(wrapper, "add", "third")
+                code, output = interact(wrapper, ["1,2", "delete"], four_choices, ["A", all_tasks])
+                self.assertEqual(code, 0, output)
+                self.assertEqual(output.count(four_choices), 2)
+                self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
 
     @unittest.skipUnless(shutil.which("task"), "Taskwarrior required")
     def test_all_languages(self):
