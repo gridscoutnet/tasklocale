@@ -13,9 +13,9 @@ The `locale` symlink selects the active pack. See the
   localized text. Preserve project names, tags, filters, and command syntax.
 * `replies` defines the four fixed confirmation choices. Put the English
   choice first, followed by the localized spelling and any alternate spellings.
-  Each localized spelling and its initial can be used as a reply, as can the
-  full English choice. Choose spellings whose normalized replies and initials
-  are unambiguous across all four choices.
+  Each localized spelling and any nonempty prefix can be used as a reply.
+  The English choice identifies the action sent to Taskwarrior. Choose spellings
+  whose normalized replies and prefixes are unambiguous across all four choices.
 
 Data files other than `taskrc` are tab-separated. For recurring translation
 errors, use `messages` for whole lines (preserve each `{}` in order) or

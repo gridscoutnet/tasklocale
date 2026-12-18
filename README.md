@@ -220,9 +220,7 @@ Command examples are preserved.
 
 TaskLocale uses fixed choices for standard terminal confirmations, even
 when machine translation is disabled or unavailable. Reply with a displayed
-word or its initial, ignoring case. The full English words `yes`, `no`,
-`all`, and `quit` are also accepted when offered. Single-letter replies
-must match a displayed spelling.
+word, an alternate spelling, or any nonempty prefix of either, ignoring case.
 
 | Language | Yes | No | All | Quit |
 |---|---|---|---|---|

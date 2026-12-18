@@ -36,6 +36,9 @@ class TranslationTests(unittest.TestCase):
         self.assertIn("'private task'", display)
         self.assertTrue(display.endswith("(oui / non / tout / quitter) "))
         self.assertEqual(replies["q"], "quit")
+        self.assertEqual(replies["quit"], "quit")
+        self.assertEqual(replies["no"], "no")
+        self.assertNotIn("yes", replies)
         self.assertNotIn("private task", self.api.call_args.args[0])
         self.assertIsNone(self.module["localized_prompt"]("Press Enter to continue", translator))
 
@@ -45,27 +48,27 @@ class TranslationTests(unittest.TestCase):
 
         expected = {
             "eo": {
-                "yes": ("jes", "j", "yes"), "no": ("ne", "n", "no"),
-                "all": ("ĉiuj", "ĉ", "cxiuj", "ciuj", "c", "all"),
-                "quit": ("haltu", "h", "quit"),
+                "yes": ("jes",), "no": ("ne",),
+                "all": ("ĉiuj", "cxiuj", "ciuj"),
+                "quit": ("haltu",),
             },
             "es": {
-                "yes": ("sí", "si", "s", "yes"), "no": ("no", "n"),
-                "all": ("todo", "t", "all"), "quit": ("interrumpir", "i", "quit"),
+                "yes": ("sí", "si"), "no": ("no",),
+                "all": ("todo",), "quit": ("interrumpir",),
             },
             "fr": {
-                "yes": ("oui", "o", "yes"), "no": ("non", "n", "no"),
-                "all": ("tout", "t", "all"), "quit": ("quitter", "q", "quit"),
+                "yes": ("oui",), "no": ("non",),
+                "all": ("tout",), "quit": ("quitter",),
             },
             "it": {
-                "yes": ("sì", "si", "s", "yes"), "no": ("no", "n"),
-                "all": ("tutto", "t", "all"), "quit": ("esci", "e", "quit"),
+                "yes": ("sì", "si"), "no": ("no",),
+                "all": ("tutto",), "quit": ("esci",),
             },
             "ru": {
-                "yes": ("да", "д", "da", "d", "yes"),
-                "no": ("нет", "н", "net", "n", "no"),
-                "all": ("все", "в", "vse", "v", "all"),
-                "quit": ("прервать", "п", "prervat", "p", "quit"),
+                "yes": ("да", "da"),
+                "no": ("нет", "net"),
+                "all": ("все", "vse"),
+                "quit": ("прервать", "prervat"),
             },
         }
         displays = {
@@ -96,16 +99,24 @@ class TranslationTests(unittest.TestCase):
                             f"({' / '.join(displays[lang][:len(available)])}) "))
                         self.assertTrue(display.startswith("Translated question?" if mode == "enabled"
                                                            else "Modify task?"))
-                        self.assertEqual(replies, {alias: choice for choice in available
-                                                   for alias in choices_and_aliases[choice]})
+                        prefixes = {}
                         for choice in available:
-                            for alias in choices_and_aliases[choice]:
-                                uppercase = unicodedata.normalize("NFD", alias.upper())
-                                self.assertEqual(replies[reply_key(f" {uppercase} ")], choice)
-                        for invalid in ("", "y", "a", "дa", "nет", "confirm", "1", "2", "3", "4"):
+                            for spelling in choices_and_aliases[choice]:
+                                for length in range(1, len(spelling) + 1):
+                                    prefix = spelling[:length]
+                                    self.assertEqual(prefixes.setdefault(prefix, choice), choice)
+                                    uppercase = unicodedata.normalize("NFD", prefix.upper())
+                                    self.assertEqual(replies[reply_key(f" {uppercase} ")], choice)
+                                self.assertNotIn(spelling + "x", replies)
+                        self.assertEqual(replies, prefixes)
+                        for invalid in ("", "y", "yes", "yesplease", "a", "all", "дa", "nет",
+                                        "confirm", "1", "2", "3", "4"):
                             self.assertNotIn(reply_key(invalid), replies)
                         if lang != "fr" or len(available) != 4:
                             self.assertNotIn("q", replies)
+                            self.assertNotIn("quit", replies)
+                        if lang in ("eo", "ru"):
+                            self.assertNotIn("no", replies)
                     self.assertIsNone(prompt("Press Enter to continue", translator))
                     if mode == "disabled":
                         self.api.assert_not_called()

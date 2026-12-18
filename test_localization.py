@@ -154,11 +154,11 @@ class InstallerTests(unittest.TestCase):
         runtime.mkdir(parents=True)
         (runtime / "python").symlink_to(sys.executable)
         examples = {
-            "eo": (("jes", "ne", "ĉiuj [cxiuj, ciuj]", "haltu"), "NE", "h", "J", "CXIUJ"),
-            "es": (("sí [si]", "no", "todo", "interrumpir"), "N", "i", "SI", "T"),
-            "fr": (("oui", "non", "tout", "quitter"), "N", "Q", "O", "T"),
-            "it": (("sì [si]", "no", "tutto", "esci"), "N", "e", "SÌ", "T"),
-            "ru": (("да [da]", "нет [net]", "все [vse]", "прервать [prervat]"), "NET", "п", "Д", "VSE"),
+            "eo": (("jes", "ne", "ĉiuj [cxiuj, ciuj]", "haltu"), "NE", "hal", "JE", "CXI"),
+            "es": (("sí [si]", "no", "todo", "interrumpir"), "N", "inter", "SI", "TO"),
+            "fr": (("oui", "non", "tout", "quitter"), "NO", "QUIT", "OU", "TOU"),
+            "it": (("sì [si]", "no", "tutto", "esci"), "N", "es", "SÌ", "TUT"),
+            "ru": (("да [da]", "нет [net]", "все [vse]", "прервать [prervat]"), "NE", "прер", "Д", "VS"),
         }
 
         def interact(wrapper, arguments, marker, responses):
@@ -206,12 +206,20 @@ class InstallerTests(unittest.TestCase):
 
                 self.invoke(wrapper, "add", "first")
                 self.invoke(wrapper, "add", "second")
-                responses = ["y", "дa", no] if lang == "ru" else ["y", no]
+                responses = ["y", "yes", "yesplease"]
+                if lang in ("eo", "ru"):
+                    responses.append("no")
+                if lang == "ru":
+                    responses.append("дa")
+                responses.append(no)
                 code, output = interact(wrapper, ["1", "delete"], two_choices, responses)
                 self.assertEqual(code, 1, output)
                 self.assertEqual(output.count(two_choices), len(responses))
                 self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
-                responses = ["a", quit] if lang == "fr" else ["a", "q", quit]
+                responses = ["a", "all"]
+                if lang != "fr":
+                    responses.extend(["q", "quit"])
+                responses.append(quit)
                 code, output = interact(wrapper, ["1,2", "delete"], four_choices, responses)
                 self.assertEqual(code, 1, output)
                 self.assertEqual(output.count(four_choices), len(responses))
@@ -224,13 +232,13 @@ class InstallerTests(unittest.TestCase):
                     "for line in json.load(sys.stdin)], sys.stdout)\n"
                 )
                 (self.config / "translation-disabled").unlink()
-                code, output = interact(wrapper, ["1", "delete"], two_choices, ["Y", yes])
+                code, output = interact(wrapper, ["1", "delete"], two_choices, ["YES", yes + "x", yes])
                 self.assertEqual(code, 0, output)
-                self.assertEqual(output.count(two_choices), 2)
+                self.assertEqual(output.count(two_choices), 3)
                 self.assertIn("Localized delete", output)
                 self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "1")
                 self.invoke(wrapper, "add", "third")
-                code, output = interact(wrapper, ["1,2", "delete"], four_choices, ["A", all_tasks])
+                code, output = interact(wrapper, ["1,2", "delete"], four_choices, ["ALL", all_tasks])
                 self.assertEqual(code, 0, output)
                 self.assertEqual(output.count(four_choices), 2)
                 self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
