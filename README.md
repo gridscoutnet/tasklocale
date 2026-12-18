@@ -41,6 +41,9 @@ for commands, attributes, and date words, and its report headings are in Cyrilli
 
 I include only languages that I’ve actively studied for at least a year.
 
+For translation and language-pack conventions, see the
+[language-pack guide](dottaskslashtasklocale/README.md).
+
 ## Installation
 
 TaskLocale is a Python 3 wrapper for Taskwarrior 2 and 3, tested through
