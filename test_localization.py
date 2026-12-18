@@ -142,6 +142,85 @@ class InstallerTests(unittest.TestCase):
         api.assert_not_called()
 
     @unittest.skipUnless(shutil.which("task"), "Taskwarrior required")
+    def test_russian_terminal_confirmations(self):
+        import errno
+        import pty
+        import select
+        import sys
+        import time
+
+        self.install("ru", "--no-translation")
+        self.rc.write_text(self.rc.read_text().replace("confirmation=off", "confirmation=on"))
+        wrapper = self.bin / "zadacha"
+        two_choices = "(да [da] / нет [net]) "
+        four_choices = "(да [da] / нет [net] / все [vse] / прервать [prervat]) "
+
+        def interact(arguments, marker, responses):
+            master, slave = pty.openpty()
+            process = subprocess.Popen([wrapper, *arguments], env=self.env, cwd=self.home,
+                                       stdin=slave, stdout=slave, stderr=slave)
+            os.close(slave)
+            output = bytearray()
+            position = 0
+            sent = 0
+            deadline = time.monotonic() + 10
+            try:
+                while time.monotonic() < deadline:
+                    if not select.select([master], [], [], 0.1)[0]:
+                        continue
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError as error:
+                        if error.errno != errno.EIO:
+                            raise
+                        break
+                    if not chunk:
+                        break
+                    output.extend(chunk)
+                    index = output.find(marker.encode(), position)
+                    if index >= 0 and sent < len(responses):
+                        position = index + len(marker.encode())
+                        os.write(master, (responses[sent] + "\n").encode())
+                        sent += 1
+                text = output.decode()
+                self.assertEqual(sent, len(responses), text)
+                return process.wait(timeout=1), text
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                os.close(master)
+
+        self.invoke(wrapper, "add", "first")
+        self.invoke(wrapper, "add", "second")
+        code, output = interact(["1", "удали"], two_choices, ["дa", "NET"])
+        self.assertEqual(code, 1, output)
+        self.assertEqual(output.count(two_choices), 2)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+        code, output = interact(["1,2", "удали"], four_choices, ["прервать"])
+        self.assertEqual(code, 1, output)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+
+        # Exercise the enabled path with a deterministic local model response.
+        runtime = self.config / "translator/bin"
+        runtime.mkdir(parents=True)
+        (runtime / "python").symlink_to(sys.executable)
+        (self.config / "translate.py").write_text(
+            "import json, sys\n"
+            "json.dump([line.replace('Delete task', 'Удалить задачу') "
+            "for line in json.load(sys.stdin)], sys.stdout)\n"
+        )
+        (self.config / "translation-disabled").unlink()
+        code, output = interact(["1", "удали"], two_choices, ["Д"])
+        self.assertEqual(code, 0, output)
+        self.assertIn("Удалить задачу", output)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "1")
+        self.invoke(wrapper, "add", "third")
+        code, output = interact(["1,2", "удали"], four_choices, ["VSE"])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
+
+    @unittest.skipUnless(shutil.which("task"), "Taskwarrior required")
     def test_all_languages(self):
         for lang, (cmd, add, due, status, project, report, heading, alt) in EXAMPLES.items():
             with self.subTest(lang=lang):

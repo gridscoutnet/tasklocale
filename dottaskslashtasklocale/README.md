@@ -11,6 +11,9 @@ The `locale` symlink selects the active pack. See the
   `.before`. The wrapper supplies the localized status field in the vocabulary.
 * `reports` maps English headings, labels, and reference descriptions to
   localized text. Preserve project names, tags, filters, and command syntax.
+* Optional `replies` defines fixed confirmation choices. Put the English
+  choice first, followed by the localized spelling and any alternate spellings.
+  Each spelling and its unique initial can be used as a reply.
 
 Data files other than `taskrc` are tab-separated. For recurring translation
 errors, use `messages` for whole lines (preserve each `{}` in order) or

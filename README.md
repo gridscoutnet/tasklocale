@@ -226,6 +226,12 @@ Replies ignore case and preserve accents. Other prompts, including editor
 sessions, use Taskwarrior’s own interaction. Time spent waiting for a reply
 does not count toward the translation budget.
 
+Russian confirmations display both Cyrillic and Latin spellings. For yes, use
+`да`, `д`, `da`, or `d`; for no, `нет`, `н`, `net`, or `n`;
+for all, `все`, `в`, `vse`, or `v`; and for quit, `прервать`, `п`,
+`prervat`, or `p`. English replies also work. These choices are available
+even when machine translation is disabled or unavailable.
+
 ## Testing
 
 Run `python3 -m unittest`. To include live model tests, install all five

@@ -62,6 +62,66 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(replies[key(" SI\u0301 ")], {"yes"})
         self.assertNotIn(key("si"), replies)
 
+    def test_russian_prompt_replies(self):
+        import shutil
+        import subprocess
+
+        (self.root / "ru").mkdir()
+        shutil.copyfile("dottaskslashtasklocale/ru/replies", self.root / "ru" / "replies")
+        expected = {
+            "yes": ("да", "д", "da", "d", "yes", "y"),
+            "no": ("нет", "н", "net", "n", "no"),
+            "all": ("все", "в", "vse", "v", "all", "a"),
+            "quit": ("прервать", "п", "prervat", "p", "quit", "q"),
+        }
+        prompt = self.module["localized_prompt"]
+        reply_key = self.module["reply_key"]
+        for mode in ("enabled", "timeout", "disabled"):
+            with self.subTest(mode=mode):
+                self.api.reset_mock()
+                self.api.side_effect = (subprocess.TimeoutExpired("translator", 2)
+                                        if mode == "timeout" else None)
+                self.api.return_value = ["Изменить задачу?"]
+                if mode == "disabled":
+                    (self.root / "translation-disabled").touch()
+                translator = self.module["Translator"]("ru")
+                for choices in ("yes/no", "y/n", "yes/no/all/quit"):
+                    display, replies = prompt(f"Modify task? ({choices}) ", translator)
+                    available = list(expected) if choices.endswith("quit") else ["yes", "no"]
+                    self.assertEqual(display.split(" (")[-1],
+                                     ("да [da] / нет [net] / все [vse] / прервать [prervat]) "
+                                      if len(available) == 4 else "да [da] / нет [net]) "))
+                    self.assertTrue(display.startswith("Изменить задачу?" if mode == "enabled"
+                                                       else "Modify task?"))
+                    self.assertEqual(replies, {alias: {choice} for choice in available
+                                               for alias in expected[choice]})
+                    for choice in available:
+                        for alias in expected[choice]:
+                            self.assertEqual(replies[reply_key(f" {alias.upper()} ")], {choice})
+                    for invalid in ("", "дa", "nет", "confirm", "1"):
+                        self.assertNotIn(reply_key(invalid), replies)
+                self.assertIsNone(prompt("Press Enter to continue", translator))
+                if mode == "disabled":
+                    self.api.assert_not_called()
+                elif mode == "timeout":
+                    self.api.assert_called_once_with("Modify task?", "ru", ANY)
+                else:
+                    self.assertEqual(self.api.call_args_list, [call("Modify task?", "ru", ANY)] * 3)
+
+    def test_fixed_prompt_alias_collisions(self):
+        translator = self.module["Translator"]("ru")
+        translator.enabled = False
+        translator.prompt_spellings = {
+            "yes": ["да", "da"], "no": ["нет", "net"],
+            "all": ["все", "vse"], "quit": ["выход", "vykhod"],
+        }
+        display, replies = self.module["localized_prompt"]("Modify task? (yes/no/all/quit) ", translator)
+        self.assertTrue(display.endswith("3:все [vse] / 4:выход [vykhod]) "))
+        for alias in ("в", "v"):
+            self.assertEqual(replies[alias], {"all", "quit"})
+        self.assertEqual(replies["3"], {"all"})
+        self.assertEqual(replies["4"], {"quit"})
+
     def test_boundaries(self):
         self.translate(["Created task 1.", "", "No matches."])
         self.assertEqual(self.api.call_count, 2)

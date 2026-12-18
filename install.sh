@@ -148,6 +148,9 @@ cp "$source_dir/dottaskslashtasklocale/$lang/reports" "$source_dir/dottaskslasht
 if [ -f "$source_dir/dottaskslashtasklocale/$lang/messages" ]; then
     cp "$source_dir/dottaskslashtasklocale/$lang/messages" "$pack_dir/$lang/"
 fi
+if [ -f "$source_dir/dottaskslashtasklocale/$lang/replies" ]; then
+    cp "$source_dir/dottaskslashtasklocale/$lang/replies" "$pack_dir/$lang/"
+fi
 install -m 755 "$source_dir/tasklocale" "$wrapper"
 
 if [ -L "$locale_link" ] && [ "$(readlink "$locale_link")" != "$lang" ]; then
