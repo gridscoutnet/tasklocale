@@ -154,11 +154,11 @@ class InstallerTests(unittest.TestCase):
         runtime.mkdir(parents=True)
         (runtime / "python").symlink_to(sys.executable)
         examples = {
-            "eo": (("jes", "ne", "ĉiuj [cxiuj, ciuj]", "haltu"), "NE", "hal", "JE", "CXI"),
-            "es": (("sí [si]", "no", "todo", "interrumpir"), "N", "inter", "SI", "TO"),
-            "fr": (("oui", "non", "tout", "quitter"), "NO", "QUIT", "OU", "TOU"),
-            "it": (("sì [si]", "no", "tutto", "esci"), "N", "es", "SÌ", "TUT"),
-            "ru": (("да [da]", "нет [net]", "все [vse]", "прервать [prervat]"), "NE", "прер", "Д", "VS"),
+            "eo": (("jes", "ne", "ĉiuj [cxiuj, ciuj]", "haltu"), "NE", "hal", "ĴE", "CXI"),
+            "es": (("sí [si]", "no", "todo", "interrumpir"), "N", "inter", "SÏ", "TO"),
+            "fr": (("oui", "non", "tout", "quitter"), "NO", "QUIT", "ÓU", "TOU"),
+            "it": (("sì [si]", "no", "tutto", "esci"), "N", "es", "SÎ", "TUT"),
+            "ru": (("да [da]", "нет [net]", "все [vse]", "прервать [prervat]"), "NÉ", "прер", "Д", "VS"),
         }
 
         def interact(wrapper, arguments, marker, responses):
@@ -242,6 +242,21 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(code, 0, output)
                 self.assertEqual(output.count(four_choices), 2)
                 self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
+
+        # Shared initials require a longer answer in either alphabet.
+        (self.config / "ru" / "replies").write_text(
+            "yes\tда\tda\nno\tнет\tnet\nall\tвсе\tvse\nquit\tвыход\tvykhod\n")
+        self.invoke(wrapper, "add", "first")
+        self.invoke(wrapper, "add", "second")
+        marker = "(да [da] / нет [net] / все [vse] / выход [vykhod]) "
+        code, output = interact(wrapper, ["1,2", "delete"], marker, ["v", "В", "vy"])
+        self.assertEqual(code, 1, output)
+        self.assertEqual(output.count(marker), 3)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "2")
+        code, output = interact(wrapper, ["1,2", "delete"], marker, ["v", "ВС"])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(output.count(marker), 2)
+        self.assertEqual(self.invoke(wrapper, "status:pending", "count").stdout.strip(), "0")
 
     @unittest.skipUnless(shutil.which("task"), "Taskwarrior required")
     def test_all_languages(self):

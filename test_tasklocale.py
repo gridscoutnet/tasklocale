@@ -104,10 +104,13 @@ class TranslationTests(unittest.TestCase):
                             for spelling in choices_and_aliases[choice]:
                                 for length in range(1, len(spelling) + 1):
                                     prefix = spelling[:length]
-                                    self.assertEqual(prefixes.setdefault(prefix, choice), choice)
+                                    key = reply_key(prefix)
+                                    self.assertEqual(prefixes.setdefault(key, choice), choice)
                                     uppercase = unicodedata.normalize("NFD", prefix.upper())
                                     self.assertEqual(replies[reply_key(f" {uppercase} ")], choice)
-                                self.assertNotIn(spelling + "x", replies)
+                                    accented = uppercase[0] + "\u0301" + uppercase[1:]
+                                    self.assertEqual(replies[reply_key(accented)], choice)
+                                self.assertNotIn(reply_key(spelling + "x"), replies)
                         self.assertEqual(replies, prefixes)
                         for invalid in ("", "y", "yes", "yesplease", "a", "all", "дa", "nет",
                                         "confirm", "1", "2", "3", "4"):
@@ -125,12 +128,37 @@ class TranslationTests(unittest.TestCase):
                     else:
                         self.assertEqual(self.api.call_args_list, [call("Modify task?", lang, ANY)] * 3)
 
-    def test_invalid_prompt_choices(self):
+    def test_ambiguous_prompt_prefixes(self):
         (self.root / "ru").mkdir()
         path = self.root / "ru" / "replies"
         path.write_text("yes\tда\tda\nno\tнет\tnet\nall\tвсе\tvse\nquit\tвыход\tvykhod\n")
-        with self.assertRaisesRegex(ValueError, "Ambiguous confirmation reply"):
-            self.module["Translator"]("ru")
+        (self.root / "translation-disabled").touch()
+        prompt = self.module["localized_prompt"]
+        translator = self.module["Translator"]("ru")
+        display, replies = prompt("Modify task? (yes/no/all/quit) ", translator)
+        self.assertTrue(display.endswith("(да [da] / нет [net] / все [vse] / выход [vykhod]) "))
+        for prefix in ("в", "v", "3", "4"):
+            self.assertNotIn(prefix, replies)
+        for prefix in ("вс", "vs", "все", "vse"):
+            self.assertEqual(replies[prefix], "all")
+        for prefix in ("вы", "vy", "выход", "vykhod"):
+            self.assertEqual(replies[prefix], "quit")
+
+        # An exact spelling is still ambiguous when it prefixes another choice.
+        path.write_text("yes\tда\tda\nno\tнет\tnet\nall\tдалее\tdalee\nquit\tвыход\tvykhod\n")
+        translator = self.module["Translator"]("ru")
+        _, replies = prompt("Modify task? (yes/no/all/quit) ", translator)
+        for prefix in ("д", "d", "да", "da"):
+            self.assertNotIn(prefix, replies)
+        self.assertEqual(replies["дал"], "all")
+        self.assertEqual(replies["dal"], "all")
+        _, replies = prompt("Modify task? (yes/no) ", translator)
+        self.assertEqual(replies["да"], "yes")
+        self.assertEqual(replies["da"], "yes")
+
+    def test_incomplete_prompt_choices(self):
+        (self.root / "ru").mkdir()
+        path = self.root / "ru" / "replies"
         path.write_text("yes\tда\tda\n")
         with self.assertRaisesRegex(ValueError, "Incomplete confirmation choices"):
             self.module["Translator"]("ru")

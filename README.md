@@ -220,7 +220,10 @@ Command examples are preserved.
 
 TaskLocale uses fixed choices for standard terminal confirmations, even
 when machine translation is disabled or unavailable. Reply with a displayed
-word, an alternate spelling, or any nonempty prefix of either, ignoring case.
+word, an alternate spelling, or any nonempty prefix of either, ignoring case
+and accents. Russian spellings use either Cyrillic or Latin transliteration.
+If a prefix matches multiple displayed choices, enter more characters until
+every match identifies the same choice.
 
 | Language | Yes | No | All | Quit |
 |---|---|---|---|---|
